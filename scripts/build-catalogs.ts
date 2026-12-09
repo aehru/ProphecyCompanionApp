@@ -63,6 +63,7 @@ import {
 import { parseCsvTable } from '../src/lib/csv';
 import { foldQuery } from '../src/lib/text-fold';
 import { parseFormula, parsePrerequisites } from '../src/lib/formula';
+import { type ModifierParseOptions, parseModifiers } from '../src/lib/modifier-grammar';
 import { type ManoeuvreRating, parseRating } from '../src/lib/manoeuvre';
 import { presetRevision } from '../src/lib/preset-revision';
 import { ARMOR_CATEGORIES } from '../src/data/armor-constants';
@@ -109,6 +110,9 @@ const SPELL_COLUMNS = [
   // rulebook, so an empty cell is the normal state, not an error. `effet` itself
   // stays the source of truth and is never rewritten from these.
   'effetJeu', 'perception', 'duree', 'dureeUnite', 'cibles', 'tags',
+  // What the spell grants once cast — lib/modifier-grammar. Authored by hand
+  // from `effetJeu`, never scraped; empty for every spell that grants no number.
+  'modificateurs',
   // Draconic restriction — reserved to a mage sworn to the dragon who patrons
   // the spell's own sphère, rather than open to the whole sphère. A flag and not
   // a dragon's name: the pairing is one-to-one, so the sphère already says which
@@ -346,6 +350,23 @@ function readFormula(
 }
 
 /**
+ * A `modificateurs` cell (lib/modifier-grammar), kept as typed once it parses.
+ * Compétences must be rulebook ones: a catalogue entry naming a skill no
+ * character has would grant a bonus nothing ever reads.
+ */
+function readModifiers(
+  rec: Record<string, string>,
+  col: string,
+  errors: RowErrors,
+  opts: Omit<ModifierParseOptions, 'skills'> = {},
+): string {
+  const raw = (rec[col] ?? '').trim();
+  const parsed = parseModifiers(raw, { ...opts, skills: DEFAULT_SKILLS.map((s) => s.name) });
+  if (!parsed.ok) errors.push(`${col} « ${raw} » : ${parsed.error}`);
+  return raw;
+}
+
+/**
  * An enum column that may be left blank. `requiredWhen` makes it mandatory only
  * in the case that needs it — a `dureeUnite` is meaningless without a `duree`,
  * and mandatory as soon as there is one.
@@ -562,6 +583,7 @@ function buildSpells(failures: Failure[]): SpellPreset[] {
     const duration = readFormula(rec, 'duree', errors, { nr: true, sphere: true, statut: true }) ?? '';
     const targets = readFormula(rec, 'cibles', errors, { nr: true, sphere: true, statut: true }) ?? '';
     const tags = readTags(rec, 'tags', errors);
+    const modifiers = readModifiers(rec, 'modificateurs', errors, { nr: true, sphere: true, statut: true });
     // Empty is the norm — only a handful of sortilèges are sworn to one dragon.
     const dragonOnly = readFlag(rec, 'reserveDragon', errors);
     const durationUnit = readOptionalEnum(
@@ -598,6 +620,7 @@ function buildSpells(failures: Failure[]): SpellPreset[] {
       ...(duration !== '' && { duration, durationUnit }),
       ...(targets !== '' && { targets }),
       ...(tags.length > 0 && { tags }),
+      ...(modifiers !== '' && { modifiers }),
       ...(dragonOnly && { dragonOnly }),
     };
 
