@@ -1,4 +1,4 @@
-// « Temps écoulé », against a real migrated database.
+// « Le temps passe », against a real migrated database.
 //
 // `tickUnit` is two statements in one transaction — decrement, then expire what
 // reached 0 — and the rule worth pinning is its SCOPE: one unit, one character,

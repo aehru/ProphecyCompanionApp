@@ -214,7 +214,16 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   is already a list precisely so that needs no type change. Whatever gets added
   must name its own `confirm` value: no rule says which part of a sum a 10 is
   confirmed against. Still no roll history — results are forgotten on close.
-- [ ] **« Lancer le sort » — the cast flow.** The last piece of the spell
+- [x] **« Lancer le sort » — the cast flow.** _Landed:_ « Lancer le sort » in
+  `<SpellDetail>` opens [cast-spell-dialog.tsx](src/components/magic/cast-spell-dialog.tsx):
+  the player types the RESULT (the NR follows from the one rule in `lib/roll`),
+  durée and cibles resolve, and the two boxes stay off by default. The pool
+  question is answered by asking every time — sphère, réserve or a reserve
+  object ([lib/cast.ts](src/lib/cast.ts) `castPools`). The effect is an `effects`
+  row linked by `spell_id` with its `nr`, starting with no modifier; « Déclencher »
+  on an enchant row is the same flow off the enchanter's stored roll. Both
+  writes are one transaction ([repositories/cast.ts](src/repositories/cast.ts)).
+  The original brief follows. The last piece of the spell
   breakdown layer; everything it needs is already in place. Today a durée renders
   symbolically (« 1 + NR jours ») because NR belongs to a *cast*, not to a spell:
   `FormulaVars.nr` is the one resolver nothing fills. An earlier inline "NR

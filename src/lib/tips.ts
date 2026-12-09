@@ -35,7 +35,7 @@ export const TIPS: readonly Tip[] = [
     id: 'fiche-effects',
     screen: 'fiche',
     title: 'Effets temporaires',
-    body: 'Un bonus ou un malus s’ajoute dans « Effets », avec sa durée. En édition, « Temps écoulé » décompte les durées d’une unité.',
+    body: 'Le bandeau « Effets actifs », en haut, ouvre la liste des effets : un bonus ou un malus s’y ajoute avec sa durée, et « Le temps passe » décompte les durées d’une unité (aussi sous le bandeau, en édition).',
   },
   {
     id: 'initiative-spend',
