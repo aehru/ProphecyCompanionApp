@@ -36,6 +36,7 @@ const COLUMN_LABEL: Record<SyncColumn, string> = {
   durationUnit: 'Unité de durée',
   targets: 'Cibles',
   tags: 'Mots-clés',
+  modifiers: 'Modificateurs',
 };
 
 /**

@@ -213,6 +213,7 @@ const spellSchema = z.object({
   durationUnit: z.enum(UNIT_KEYS).optional(),
   targets: str.optional(),
   tags: z.array(str).optional(),
+  modifiers: str.optional(),
   // Which catalogue entry the spell was picked from, and at which revision.
   // Both nullable/optional, and carried on BOTH export intents: a round-trip
   // through a file must not turn a catalogue spell into a hand-made one, which
