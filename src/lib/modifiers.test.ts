@@ -25,6 +25,10 @@ import {
 function makeEffect(over: Partial<Effect> = {}): Effect {
   return {
     itemId: null,
+    spellId: null,
+    enchantId: null,
+    durationTotal: null,
+    nr: null,
     id: 1,
     characterId: 1,
     label: '',

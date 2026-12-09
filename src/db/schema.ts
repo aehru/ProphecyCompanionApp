@@ -709,6 +709,23 @@ export const effects = sqliteTable('effects', {
   // `syncItemBonus`): every roll reader picks it up as a normal effect, and it
   // exists only while the item is worn. Never exported — import re-derives it.
   itemId: integer('item_id').references(() => items.id, { onDelete: 'cascade' }),
+  // Where a cast or a triggered enchant came from. AT MOST ONE of itemId /
+  // spellId / enchantId is set (repositories/effects guards it — SQLite can
+  // only add a CHECK by rebuilding the table); none = a hand-made effect. The
+  // source is DERIVED from which one is set, never stored as its own column.
+  // `set null`, not cascade, unlike itemId: forgetting a spell or losing the
+  // enchanted object does not end what was already cast — the row simply
+  // becomes a manual one, its label still carrying the name.
+  spellId: integer('spell_id').references(() => spells.id, { onDelete: 'set null' }),
+  enchantId: integer('enchant_id').references(() => enchants.id, { onDelete: 'set null' }),
+  // The duration the effect started with, for the « 2 / 3 tours » progress.
+  // Defaulted from durationRemaining whenever that is SET (create, renew);
+  // the tick never touches it. NULL on rows older than the column: no bar.
+  durationTotal: integer('duration_total'),
+  // The NR rolled when casting — the only place a cast's roll is kept. NULL for
+  // every non-cast; an enchant's NR is derived from its own stored roll
+  // (lib/enchant-score), never copied here.
+  nr: integer('nr'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
     .$defaultFn(() => new Date()),
