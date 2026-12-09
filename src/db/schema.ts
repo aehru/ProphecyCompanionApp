@@ -481,6 +481,13 @@ export const spells = sqliteTable('spells', {
   /** How many targets, same NR formula grammar as `duration`. */
   targets: text('targets').notNull().default(''),
   /**
+   * What the spell GRANTS once cast, in the `modificateurs` grammar
+   * (lib/modifier-grammar: `skill:Discrétion=+5 ; physique=x3`). Authored,
+   * never scraped — empty when the spell grants no number, which is most of
+   * them; « Lancer le sort » pre-fills the effect from it.
+   */
+  modifiers: text('modifiers').notNull().default(''),
+  /**
    * What the spell DOES, as `SPELL_TAGS` keys — our taxonomy, not the
    * rulebook's. Drives the catalogue filter; carries no rules.
    */

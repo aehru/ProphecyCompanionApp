@@ -330,6 +330,13 @@
       "when": 1796849295364,
       "tag": "0046_many_red_skull",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796854953452,
+      "tag": "0047_polite_master_chief",
+      "breakpoints": true
     }
   ]
 }

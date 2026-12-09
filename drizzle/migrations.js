@@ -48,6 +48,7 @@ import m0043 from './0043_greedy_shard.sql';
 import m0044 from './0044_cute_sue_storm.sql';
 import m0045 from './0045_stiff_maggott.sql';
 import m0046 from './0046_many_red_skull.sql';
+import m0047 from './0047_polite_master_chief.sql';
 
   export default {
     journal,
@@ -98,7 +99,8 @@ m0042,
 m0043,
 m0044,
 m0045,
-m0046
+m0046,
+m0047
     }
   }
   
