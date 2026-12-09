@@ -216,8 +216,10 @@ describe('toSharedCharacter', () => {
 
   it('keeps magic off the wire: a cast or an enchant shares its value, not its name', () => {
     const shared = toSharedCharacter(makeCharacter(), makeState(), [], [
-      makeEffect({ label: 'Souffle ardent', spellId: 7, nr: 2, durationTotal: 3, durationRemaining: 3 }),
+      makeEffect({ label: 'Bénédiction', target: 'all', value: 1, spellId: 7, nr: 2, durationTotal: 3 }),
       makeEffect({ label: 'Cache-cache', target: 'discretion', value: 5, enchantId: 2, durationTotal: 2 }),
+      // A cast that only lasts carries nothing once its name is blanked.
+      makeEffect({ label: 'Souffle ardent', value: 0, spellId: 8, durationRemaining: 3 }),
     ]);
     expect(shared.effects.map((e) => e.label)).toEqual(['', '']);
     expect(shared.effects[1]).toMatchObject({ target: 'discretion', value: 5 });
