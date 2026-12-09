@@ -377,6 +377,15 @@ const effectSchema = z.object({
   durationUnit: z.enum(EFFECT_DURATION_UNITS),
   durationRemaining: int,
   expired: z.boolean(),
+  // OPTIONAL (not a version bump): older exports carry none of these.
+  durationTotal: int.nullable().optional(),
+  nr: int.nullable().optional(),
+  // Where a cast or a triggered enchant came from, as a POSITION into this
+  // bundle's `spells` / `enchants` arrays — the same reasoning as an enchant's
+  // `sourceSpellIndex`. Unresolvable degrades to null: the effect keeps running
+  // as a manual one, exactly what deleting its source does on the device.
+  spellIndex: int.nullable().optional(),
+  enchantIndex: int.nullable().optional(),
 });
 
 const characterBundleSchema = z.object({
@@ -505,6 +514,34 @@ export function resolveEnchantLinks(
   };
 }
 
+/**
+ * Export side of an effect's source: the spell / enchant ids into positions.
+ * `enchantIndex` must be built over the enchants actually EXPORTED, since
+ * {@link linkEnchant} drops the dangling ones and shifts the rest.
+ */
+export function linkEffect(
+  row: { spellId: number | null; enchantId: number | null },
+  spellIndex: Map<number, number>,
+  enchantIndex: Map<number, number>,
+): { spellIndex: number | null; enchantIndex: number | null } {
+  return {
+    spellIndex: row.spellId == null ? null : (spellIndex.get(row.spellId) ?? null),
+    enchantIndex: row.enchantId == null ? null : (enchantIndex.get(row.enchantId) ?? null),
+  };
+}
+
+/** Import side: the positions back into the ids just written, null when past the end. */
+export function resolveEffectLinks(
+  e: { spellIndex?: number | null; enchantIndex?: number | null },
+  spellIds: number[],
+  enchantIds: (number | undefined)[],
+): { spellId: number | null; enchantId: number | null } {
+  return {
+    spellId: e.spellIndex == null ? null : (spellIds[e.spellIndex] ?? null),
+    enchantId: e.enchantIndex == null ? null : (enchantIds[e.enchantIndex] ?? null),
+  };
+}
+
 export const ITEM_FIELDS = Object.keys(itemSchema.shape);
 export const SPELL_FIELDS = Object.keys(spellSchema.shape);
 /**
@@ -524,7 +561,10 @@ export const ENCHANT_FIELDS = [
 export const MAGIC_RESERVE_FIELDS = Object.keys(magicReserveSchema.shape);
 export const TRAIT_FIELDS = Object.keys(traitSchema.shape);
 export const PRIVILEGE_FIELDS = Object.keys(privilegeSchema.shape);
-export const EFFECT_FIELDS = Object.keys(effectSchema.shape);
+/** The effect COLUMNS only — `spellIndex`/`enchantIndex` are computed, like an enchant's links. */
+export const EFFECT_FIELDS = Object.keys(effectSchema.shape).filter(
+  (k) => k !== 'spellIndex' && k !== 'enchantIndex',
+);
 
 export type ImportResult =
   | { ok: true; data: ProphecyExport }

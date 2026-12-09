@@ -300,6 +300,34 @@ describe('export → import round trip', () => {
     expect(bound?.name).toBe('Gel');
   });
 
+  it('carries an effect’s spell and enchant across as positions', async () => {
+    const { character, weapons } = await seedCharacter('Aldric', ['Rouillée', 'Épée']);
+    await createSpell(character.id, { name: 'Gel', known: true });
+    const cast = await createSpell(character.id, { name: 'Souffle ardent', known: true });
+    // The first enchant dangles and is dropped on export: the effect's
+    // enchantIndex must count over what is left, not over the rows on disk.
+    await createEnchant(character.id, 'weapon', 9999, { name: 'Perdu' });
+    const ench = await createEnchant(character.id, 'weapon', weapons[1].id, { name: 'Cache-cache' });
+    await createEffect(character.id, { label: 'Souffle', spellId: cast.id, nr: 2, durationRemaining: 3 });
+    await createEffect(character.id, { label: 'Cache', enchantId: ench.id, value: 5, durationRemaining: 2 });
+
+    const { ids } = await importCharacters(await exportCharacters([character.id]), 'copy');
+    const rows = harness.raw
+      .prepare(
+        `SELECT f.label AS label, f.nr AS nr, f.duration_total AS total,
+                s.name AS spell, e.name AS enchant
+           FROM effects f
+           LEFT JOIN spells s ON s.id = f.spell_id AND s.character_id = f.character_id
+           LEFT JOIN enchants e ON e.id = f.enchant_id AND e.character_id = f.character_id
+          WHERE f.character_id = ? ORDER BY f.id`,
+      )
+      .all(ids[0]);
+    expect(rows).toEqual([
+      { label: 'Souffle', nr: 2, total: 3, spell: 'Souffle ardent', enchant: null },
+      { label: 'Cache', nr: null, total: 2, spell: null, enchant: 'Cache-cache' },
+    ]);
+  });
+
   it('restores a character in place on its uuid instead of duplicating it', async () => {
     const { character } = await seedCharacter('Aldric', ['Épée']);
     const exp = await exportCharacters([character.id], 'backup');
