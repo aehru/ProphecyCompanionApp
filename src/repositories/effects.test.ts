@@ -31,7 +31,10 @@ vi.mock('@/lib/log', () => ({
 }));
 
 const { createCharacter } = await import('@/repositories/characters');
-const { createEffect, tickUnit } = await import('@/repositories/effects');
+const { createEffect, tickUnit, updateEffect } = await import('@/repositories/effects');
+const { createSpell, deleteSpell } = await import('@/repositories/spells');
+const { createEnchant, deleteEnchant } = await import('@/repositories/enchants');
+const { createItem, deleteItem, updateItem } = await import('@/repositories/items');
 
 beforeEach(() => {
   harness?.close();
@@ -85,5 +88,82 @@ describe('tickUnit', () => {
     await tickUnit(a.id, 'round');
 
     expect((await read(other.id)).durationRemaining).toBe(2);
+  });
+});
+
+// The progress bar's « 2 / 3 tours » reads durationTotal; the tick must not
+// move it, and the dialog — which resends the duration on every save — must
+// not reset it either.
+describe('durationTotal', () => {
+  it('starts at the created duration and survives the tick', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const fx = await createEffect(c.id, { durationUnit: 'round', durationRemaining: 3 });
+
+    await tickUnit(c.id, 'round');
+
+    expect(await read(fx.id)).toMatchObject({ durationRemaining: 2, durationTotal: 3 });
+  });
+
+  it('is kept by an edit and grown by a longer renew', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const fx = await createEffect(c.id, { durationUnit: 'round', durationRemaining: 3 });
+    await tickUnit(c.id, 'round');
+
+    await updateEffect(fx.id, { label: 'Souffle', durationRemaining: 2 });
+    expect(await read(fx.id)).toMatchObject({ durationRemaining: 2, durationTotal: 3 });
+
+    await updateEffect(fx.id, { durationRemaining: 5, expired: false });
+    expect(await read(fx.id)).toMatchObject({ durationRemaining: 5, durationTotal: 5 });
+  });
+});
+
+describe('effect sources', () => {
+  it('refuses two sources on one row', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const sp = await createSpell(c.id, { name: 'Souffle ardent' });
+    const it = await createItem(c.id, 'Cape');
+    const en = await createEnchant(c.id, 'item', it.id);
+
+    await expect(createEffect(c.id, { spellId: sp.id, enchantId: en.id })).rejects.toThrow();
+  });
+
+  // drizzle's ADD COLUMN dropped `on delete set null` (0046): without the
+  // repository's detach, these deletes would fail on the FK instead.
+  it('keeps a cast running when its spell is deleted', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const sp = await createSpell(c.id, { name: 'Souffle ardent' });
+    const fx = await createEffect(c.id, { label: 'Souffle ardent', spellId: sp.id, nr: 2, durationRemaining: 3 });
+
+    await deleteSpell(sp.id);
+
+    expect(await read(fx.id)).toMatchObject({ spellId: null, label: 'Souffle ardent', nr: 2 });
+  });
+
+  it('keeps a triggered enchant running when the enchant or its object goes', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const cape = await createItem(c.id, 'Cape');
+    const ring = await createItem(c.id, 'Anneau');
+    const onCape = await createEnchant(c.id, 'item', cape.id);
+    const onRing = await createEnchant(c.id, 'item', ring.id);
+    const a = await createEffect(c.id, { enchantId: onCape.id, target: 'all', value: 5 });
+    const b = await createEffect(c.id, { enchantId: onRing.id, target: 'all', value: 1 });
+
+    await deleteEnchant(onCape.id);
+    await deleteItem(ring.id);
+
+    expect(await read(a.id)).toMatchObject({ enchantId: null, value: 5 });
+    expect(await read(b.id)).toMatchObject({ enchantId: null, value: 1 });
+  });
+
+  // Same drizzle gap on item_id (0044): its cascade never reached the DB.
+  it('deletes an equipped item together with its bonus row', async () => {
+    const c = await createCharacter({ nom: 'Aldric' });
+    const ring = await createItem(c.id, 'Anneau');
+    await updateItem(ring.id, { equipped: true, bonusValue: 1, bonusTarget: 'all' });
+    expect(await harness.db.select().from(effects)).toHaveLength(1);
+
+    await deleteItem(ring.id);
+
+    expect(await harness.db.select().from(effects)).toHaveLength(0);
   });
 });

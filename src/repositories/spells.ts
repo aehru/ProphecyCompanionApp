@@ -1,7 +1,8 @@
 import { and, asc, eq } from 'drizzle-orm';
 
-import { db } from '@/db/client';
+import { db, transaction } from '@/db/client';
 import { type NewSpell, spells } from '@/db/schema';
+import { detachEffects } from '@/repositories/effects';
 import { logWrite } from '@/repositories/log';
 
 /** Live query for a character's spellbook (use with useLiveQuery). */
@@ -47,6 +48,10 @@ export async function updateSpell(id: number, data: Partial<NewSpell>) {
 }
 
 export async function deleteSpell(id: number) {
-  await db.delete(spells).where(eq(spells.id, id));
+  // What was cast keeps running: its effects outlive the spell (see detachEffects).
+  await transaction(async (tx) => {
+    await detachEffects('spellId', id, tx);
+    await tx.delete(spells).where(eq(spells.id, id));
+  });
   logWrite('spells', 'delete', { spellId: id });
 }
