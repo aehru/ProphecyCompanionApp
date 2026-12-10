@@ -1,24 +1,31 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Checkbox, Text } from 'react-native-paper';
 
 import SelectField from '@/components/ui/select-field';
+import { timeUnitLabel } from '@/constants/prophecy';
+import { useEffectTargetLabel } from '@/hooks/use-effect-target-label';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { choiceOptions, type EffectDraft, effectDrafts } from '@/lib/cast';
 import type { FormulaVars } from '@/lib/formula';
 import type { GearKind } from '@/lib/gear-bonus';
-import { effectTargetLabel, effectValueLabel } from '@/lib/modifiers';
+import { effectValueLabel } from '@/lib/modifiers';
 import type { CastEffect } from '@/repositories/cast';
 import { skillsQuery } from '@/repositories/skills';
 
+// What « Lancer le sort » and « Déclencher » share: the durée line, and the
+// « Créer l'effet » box with the effects it would start, pre-filled from the
+// source spell's `modifiers`. Each dialog keeps only its own half — the roll
+// and the pools for a cast, the charge for a trigger.
+
 type Timing = Omit<CastEffect, 'target' | 'value'>;
+type Drafts = ReturnType<typeof useEffectDrafts>;
 
 /**
- * The effects « Lancer le sort » / « Déclencher » would start, from the
- * source's `modifiers`, plus the targets the player picked for each `?`.
- * `build` turns them into the writer's list; with nothing usable it falls
- * back to the single bare effect the dialogs started before modifiers existed.
+ * The effects a dialog would start, from the source's `modifiers`, plus the
+ * targets the player picked for each `?`. `build` turns them into the writer's
+ * list; with nothing usable it falls back to one bare effect that only lasts.
  */
 export function useEffectDrafts(
   raw: string | null | undefined,
@@ -33,7 +40,7 @@ export function useEffectDrafts(
     drafts,
     picks,
     pick: (i: number, key: string) => setPicks((p) => ({ ...p, [i]: key })),
-    /** Every `?` answered — « Lancer » waits for it rather than guessing one. */
+    /** Every `?` answered — the commit button waits for it rather than guessing one. */
     ready: usable.every(({ d, i }) => targetOf(d, i) != null),
     build: (timing: Timing): CastEffect[] =>
       usable.length === 0
@@ -42,21 +49,84 @@ export function useEffectDrafts(
   };
 }
 
-/** The pre-filled effects, one line each; a `?` gets its picker inline. */
-export function EffectDraftList({
+/** « Durée : 1 + NR → 3 tours » — the formula, then what it came to. */
+export function DurationLine({
+  raw,
+  duration,
+  unit,
+}: {
+  raw: string | null | undefined;
+  duration: number | null;
+  unit: string;
+}) {
+  const formula = (raw ?? '').trim();
+  if (formula === '') return null;
+  return (
+    <Text>
+      Durée : {formula}
+      {duration != null ? ` → ${duration} ${timeUnitLabel(unit, duration)}` : ''}
+    </Text>
+  );
+}
+
+/**
+ * The « Créer l'effet » box. `hint` explains why it cannot be ticked; once
+ * ticked it lists what will be started, with a picker for each `?`.
+ */
+export function CreateEffectSection({
   characterId,
+  checked,
+  disabled,
+  onToggle,
+  hint,
+  label,
+  duration,
+  unit,
   drafts,
-  picks,
-  onPick,
 }: {
   characterId: number;
-  drafts: EffectDraft[];
-  picks: Record<number, string>;
-  onPick: (i: number, key: string) => void;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+  hint: string | null;
+  label: string;
+  duration: number | null;
+  unit: string;
+  drafts: Drafts;
 }) {
   const theme = useProphecyTheme();
-  const { data: skills } = useLiveQuery(skillsQuery(characterId), [characterId]);
   const muted = { color: theme.colors.onSurfaceVariant };
+  return (
+    <View>
+      <Checkbox.Item
+        label="Créer l'effet"
+        position="leading"
+        status={checked ? 'checked' : 'unchecked'}
+        disabled={disabled}
+        onPress={onToggle}
+        style={styles.checkbox}
+      />
+      {hint ? (
+        <Text style={[styles.hint, muted]}>{hint}</Text>
+      ) : checked && duration != null ? (
+        <>
+          <Text style={[styles.hint, muted]}>
+            {label} · {duration} {timeUnitLabel(unit, duration)}
+            {drafts.drafts.length === 0 ? ' · sans modificateur, à ajouter dans Effets actifs' : ''}
+          </Text>
+          <DraftList characterId={characterId} drafts={drafts} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** One line per pre-filled effect; a `?` gets its picker inline. */
+function DraftList({ characterId, drafts: { drafts, picks, pick } }: { characterId: number; drafts: Drafts }) {
+  const theme = useProphecyTheme();
+  const { data: skills } = useLiveQuery(skillsQuery(characterId), [characterId]);
+  // Gear-aware: an enchant's `objet:` bonus reads « Épée · Dégâts », not its key.
+  const { labelOf } = useEffectTargetLabel(characterId);
   if (drafts.length === 0) return null;
 
   return (
@@ -65,7 +135,7 @@ export function EffectDraftList({
         const value = effectValueLabel(d.target ?? picks[i], d.value);
         if (d.problem) {
           return (
-            <Text key={i} style={[styles.line, muted]}>
+            <Text key={i} style={[styles.line, { color: theme.colors.onSurfaceVariant }]}>
               {value} · {d.problem}
             </Text>
           );
@@ -73,7 +143,7 @@ export function EffectDraftList({
         if (d.target) {
           return (
             <Text key={i} style={styles.line}>
-              {effectTargetLabel(d.target)} {value}
+              {labelOf(d.target)} {value}
             </Text>
           );
         }
@@ -84,7 +154,7 @@ export function EffectDraftList({
               label="Cible"
               options={choiceOptions(d.among ?? 'any', (skills ?? []).map((s) => s.name))}
               value={picks[i] ?? ''}
-              onChange={(key) => onPick(i, key)}
+              onChange={(key) => pick(i, key)}
               searchable={d.among === 'skill' || d.among === 'any'}
               // A floating Paper Menu does not open inside a dialog's Portal.
               inline
@@ -97,6 +167,8 @@ export function EffectDraftList({
 }
 
 const styles = StyleSheet.create({
+  checkbox: { paddingHorizontal: 0 },
+  hint: { fontSize: 12, paddingLeft: 8 },
   list: { gap: 4, paddingLeft: 8 },
   line: { fontSize: 13 },
   choice: { gap: 4 },

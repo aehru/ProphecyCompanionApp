@@ -3,11 +3,10 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Checkbox, Chip, Text } from 'react-native-paper';
 
-import { EffectDraftList, useEffectDrafts } from '@/components/magic/effect-drafts';
+import { CreateEffectSection, DurationLine, useEffectDrafts } from '@/components/magic/effect-drafts';
 import NumberField from '@/components/number-field';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
-import { timeUnitLabel } from '@/constants/prophecy';
 import type { Spell } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { castPools, resolvedDuration } from '@/lib/cast';
@@ -29,10 +28,11 @@ import { magicReservesQuery } from '@/repositories/magic-reserves';
  * start the effect. Nothing fires on its own — a player who keeps the puces by
  * hand ticks neither, and « Lancer » stays disabled.
  *
- * The effect starts with no modifier (the spell's bonus is prose, never parsed:
- * see ROADMAP); the player adds one from the Effets screen if the spell grants
- * one. It is offered only when the durée resolved to a number — a guessed
- * duration would tick down a wrong one.
+ * The effects are pre-filled from the spell's authored `modifiers`
+ * (lib/modifier-grammar), one per modifier; a spell with none starts one bare
+ * effect, whose bonus the player adds from Effets actifs. Offered only on a
+ * success whose durée resolved to a number — a guessed duration would tick
+ * down a wrong one.
  */
 export default function CastSpellDialog({
   spell,
@@ -107,7 +107,7 @@ export default function CastSpellDialog({
     <DsDialog
       visible
       onDismiss={onDismiss}
-      title={`Lancer · ${spell.name.trim() || 'Sortilège'}`}
+      title={`Lancer · ${label}`}
       dismiss={<Button onPress={onDismiss}>Annuler</Button>}
       actions={
         <Button
@@ -138,12 +138,7 @@ export default function CastSpellDialog({
         </View>
       </View>
 
-      {spell.duration.trim() !== '' ? (
-        <Text>
-          Durée : {spell.duration.trim()}
-          {duration != null ? ` → ${duration} ${timeUnitLabel(spell.durationUnit, duration)}` : ''}
-        </Text>
-      ) : null}
+      <DurationLine raw={spell.duration} duration={duration} unit={spell.durationUnit} />
 
       {targets ? <Text>Cibles : {targets}</Text> : null}
 
@@ -174,32 +169,17 @@ export default function CastSpellDialog({
         </View>
       ) : null}
 
-      <View>
-        <Checkbox.Item
-          label="Créer l'effet"
-          position="leading"
-          status={willEffect ? 'checked' : 'unchecked'}
-          disabled={!canEffect}
-          onPress={() => setMakeEffect((v) => !v)}
-          style={styles.checkbox}
-        />
-        {effectHint ? (
-          <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>{effectHint}</Text>
-        ) : willEffect && duration != null ? (
-          <>
-            <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>
-              {label} · {duration} {timeUnitLabel(spell.durationUnit, duration)}
-              {effectDrafts.drafts.length === 0 ? ' · sans modificateur, à ajouter dans Effets actifs' : ''}
-            </Text>
-            <EffectDraftList
-              characterId={characterId}
-              drafts={effectDrafts.drafts}
-              picks={effectDrafts.picks}
-              onPick={effectDrafts.pick}
-            />
-          </>
-        ) : null}
-      </View>
+      <CreateEffectSection
+        characterId={characterId}
+        checked={willEffect}
+        disabled={!canEffect}
+        onToggle={() => setMakeEffect((v) => !v)}
+        hint={effectHint}
+        label={label}
+        duration={duration}
+        unit={spell.durationUnit}
+        drafts={effectDrafts}
+      />
     </DsDialog>
   );
 }
@@ -211,5 +191,4 @@ const styles = StyleSheet.create({
   reading: { fontWeight: '700' },
   checkbox: { paddingHorizontal: 0 },
   pools: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingLeft: 8 },
-  hint: { fontSize: 12, paddingLeft: 8 },
 });
