@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { castPools, resolvedDuration } from './cast';
+import { castPools, choiceOptions, effectDrafts, resolvedDuration } from './cast';
 
 describe('resolvedDuration', () => {
   it('resolves a NR formula once the NR is known', () => {
@@ -41,5 +41,44 @@ describe('castPools', () => {
     expect(castPools({ reserveMagiqueMax: 4 }, {}, [], 'sphereOmbre').map((p) => p.key)).toEqual([
       'reserve',
     ]);
+  });
+});
+
+describe('effectDrafts', () => {
+  it('resolves each modifier against the cast, and lets a choice wait for the player', () => {
+    expect(effectDrafts('competence:Discrétion=+5 ; all=1+NR ; attribut:?=+1', { nr: 2 })).toEqual([
+      { target: 'skill:Discrétion', among: null, value: 5, problem: null },
+      { target: 'all', among: null, value: 3, problem: null },
+      { target: null, among: 'attribut', value: 1, problem: null },
+    ]);
+  });
+
+  it('skips what it cannot apply, saying why', () => {
+    const [mul, symbolic, gear] = effectDrafts('physique=x3 ; all=1+NR ; objet:degats=+5', {});
+    expect(mul.problem).toMatch(/multiplicateur/);
+    expect(symbolic.problem).toMatch(/non calculable/);
+    expect(gear.problem).toMatch(/objet/);
+  });
+
+  it('lands an object stat on the enchanted weapon', () => {
+    expect(effectDrafts('objet:degats=+5', {}, { kind: 'weapon', id: 7 })[0].target).toBe('weapon:7:damage');
+  });
+
+  it('pre-fills nothing from an empty or broken cell', () => {
+    expect(effectDrafts('', {})).toEqual([]);
+    expect(effectDrafts('nope', {})).toEqual([]);
+  });
+});
+
+describe('choiceOptions', () => {
+  it('offers the kind asked for', () => {
+    expect(choiceOptions('attribut', ['Discrétion']).map((o) => o.key)).toEqual([
+      'physique',
+      'mental',
+      'manuel',
+      'social',
+    ]);
+    expect(choiceOptions('skill', ['Discrétion'])).toEqual([{ key: 'skill:Discrétion', label: 'Discrétion' }]);
+    expect(choiceOptions('any', ['Discrétion']).at(-1)).toEqual({ key: 'skill:Discrétion', label: 'Discrétion' });
   });
 });

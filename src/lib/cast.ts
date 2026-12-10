@@ -5,8 +5,11 @@
 // a durée formula comes to once the NR is known. The writes themselves live in
 // repositories/cast.ts.
 
-import { SPHERE_LABEL } from '@/constants/prophecy';
+import { ATTRIBUTS, CARACTERISTIQUES, EFFECT_TARGETS, SPHERE_LABEL } from '@/constants/prophecy';
 import { type FormulaVars, spellFormulaResult } from '@/lib/formula';
+import { gearTarget, type GearKind } from '@/lib/gear-bonus';
+import { type ModifierChoice, parseModifiers, resolveModifier } from '@/lib/modifier-grammar';
+import { skillTarget } from '@/lib/modifiers';
 
 /**
  * A durée formula resolved to a whole number of units, or null when it cannot
@@ -59,4 +62,64 @@ export function castPools(
     }
   }
   return pools;
+}
+
+/**
+ * One effect a cast or a trigger would start, read off the source's
+ * `modifiers` cell. `target` null with `among` set = the player still has to
+ * pick (a `?` in the grammar). `problem` says why the modifier cannot become an
+ * effect here — it is then shown and skipped, never approximated.
+ */
+export type EffectDraft = {
+  target: string | null;
+  among: ModifierChoice | null;
+  value: number;
+  problem: string | null;
+};
+
+/**
+ * The effects to pre-fill from a `modifiers` cell, resolved against the cast's
+ * variables. `gear` is the enchanted object, for `objet:` targets — a cast has
+ * none, a trigger on a weapon or shield has one.
+ */
+export function effectDrafts(
+  raw: string | null | undefined,
+  vars: FormulaVars,
+  gear: { kind: GearKind; id: number } | null = null,
+): EffectDraft[] {
+  const parsed = parseModifiers(raw, { nr: true, sphere: true, statut: true });
+  // The catalogue never ships a broken cell; a hand-written one just pre-fills nothing.
+  if (!parsed.ok) return [];
+  return parsed.modifiers.map((m) => {
+    const value = resolveModifier(m, vars);
+    const base = { target: null, among: null, value: value ?? 0 };
+    // ponytail: the readers only add for now — a multiplier waits for effects.op (ROADMAP).
+    if (m.op === 'mul') return { ...base, problem: 'multiplicateur, pas encore appliqué' };
+    if (value == null) return { ...base, problem: 'valeur non calculable' };
+    if (m.target.kind === 'gear') {
+      return gear
+        ? { ...base, target: gearTarget(gear.kind, gear.id, m.target.stat), problem: null }
+        : { ...base, problem: 'concerne un objet enchanté' };
+    }
+    if (m.target.kind === 'choice') return { ...base, among: m.target.among, problem: null };
+    return { ...base, target: m.target.key, problem: null };
+  });
+}
+
+/** What a `?` target offers: the stats of that kind, or the character's skills. */
+export function choiceOptions(
+  among: ModifierChoice,
+  skillNames: readonly string[],
+): { key: string; label: string }[] {
+  const skills = skillNames.map((n) => ({ key: skillTarget(n), label: n }));
+  switch (among) {
+    case 'carac':
+      return CARACTERISTIQUES.map((c) => ({ key: c.key, label: c.label }));
+    case 'attribut':
+      return ATTRIBUTS.map((a) => ({ key: a.key, label: a.label }));
+    case 'skill':
+      return skills;
+    default:
+      return [...EFFECT_TARGETS, ...skills];
+  }
 }

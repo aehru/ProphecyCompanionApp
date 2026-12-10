@@ -49,7 +49,7 @@ describe('castSpell', () => {
     await castSpell(c.id, sp.id, {
       nr: 2,
       pay: { pool: 'sphere:sphereFeu', amount: 5 },
-      effect: { label: 'Souffle ardent', durationUnit: 'round', durationRemaining: 3 },
+      effects: [{ label: 'Souffle ardent', durationUnit: 'round', durationRemaining: 3 }],
     });
 
     const [state] = await harness.db.select().from(actualState).where(eq(actualState.characterId, c.id));
@@ -81,7 +81,7 @@ describe('castSpell', () => {
         nr: 1,
         // A real actual_state column, but not a sphère: refused all the same.
         pay: { pool: 'sphere:maitrise', amount: 1 },
-        effect: { label: 'x', durationUnit: 'round', durationRemaining: 1 },
+        effects: [{ label: 'x', durationUnit: 'round', durationRemaining: 1 }],
       }),
     ).rejects.toThrow();
     expect(await allEffects()).toEqual([]);
@@ -96,14 +96,16 @@ describe('triggerEnchant', () => {
 
     await triggerEnchant(c.id, en.id, {
       useCharge: true,
-      effect: { label: 'Cache-cache', durationUnit: 'day', durationRemaining: 2 },
+      effects: [
+        { label: 'Cache-cache', durationUnit: 'day', durationRemaining: 2, target: 'skill:Discrétion', value: 5 },
+      ],
     });
     await triggerEnchant(c.id, en.id, { useCharge: true });
 
     const [row] = await harness.db.select().from(enchants).where(eq(enchants.id, en.id));
     expect(row.usesCurrent).toBe(0);
     expect(await allEffects()).toMatchObject([
-      { enchantId: en.id, nr: null, durationUnit: 'day', durationTotal: 2 },
+      { enchantId: en.id, nr: null, durationUnit: 'day', durationTotal: 2, target: 'skill:Discrétion', value: 5 },
     ]);
   });
 });

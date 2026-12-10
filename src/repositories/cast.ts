@@ -5,8 +5,18 @@ import { type Executor, transaction } from '@/db/client';
 import { actualState, effects, enchants, magicReserves, type NewActualState } from '@/db/schema';
 import { logWrite } from '@/repositories/log';
 
-/** The effect a cast or a trigger starts, as its dialog resolved it. */
-export type CastEffect = { label: string; durationUnit: string; durationRemaining: number };
+/**
+ * One effect a cast or a trigger starts, as its dialog resolved it. `target` /
+ * `value` come from the source's modifiers (lib/cast `effectDrafts`); omitted,
+ * the effect only lasts — a +0 on every roll, edited later from Effets actifs.
+ */
+export type CastEffect = {
+  label: string;
+  durationUnit: string;
+  durationRemaining: number;
+  target?: string;
+  value?: number;
+};
 
 /**
  * Take `amount` from one pool (see lib/cast `CastPool.key`), never below 0: the
@@ -51,18 +61,12 @@ async function spend(characterId: number, pool: string, amount: number, x: Execu
 export async function castSpell(
   characterId: number,
   spellId: number,
-  opts: { nr: number | null; pay?: { pool: string; amount: number }; effect?: CastEffect },
+  opts: { nr: number | null; pay?: { pool: string; amount: number }; effects?: CastEffect[] },
 ) {
   await transaction(async (tx) => {
     if (opts.pay && opts.pay.amount > 0) await spend(characterId, opts.pay.pool, opts.pay.amount, tx);
-    if (opts.effect) {
-      await tx.insert(effects).values({
-        characterId,
-        spellId,
-        nr: opts.nr,
-        ...opts.effect,
-        durationTotal: opts.effect.durationRemaining,
-      });
+    for (const e of opts.effects ?? []) {
+      await tx.insert(effects).values({ characterId, spellId, nr: opts.nr, ...e, durationTotal: e.durationRemaining });
     }
   });
   logWrite('spells', 'update', { characterId, spellId, phase: 'cast' });
@@ -76,7 +80,7 @@ export async function castSpell(
 export async function triggerEnchant(
   characterId: number,
   enchantId: number,
-  opts: { useCharge: boolean; effect?: CastEffect },
+  opts: { useCharge: boolean; effects?: CastEffect[] },
 ) {
   await transaction(async (tx) => {
     if (opts.useCharge) {
@@ -87,13 +91,8 @@ export async function triggerEnchant(
         .set({ usesCurrent: Math.max(0, row.usesCurrent - 1) })
         .where(eq(enchants.id, enchantId));
     }
-    if (opts.effect) {
-      await tx.insert(effects).values({
-        characterId,
-        enchantId,
-        ...opts.effect,
-        durationTotal: opts.effect.durationRemaining,
-      });
+    for (const e of opts.effects ?? []) {
+      await tx.insert(effects).values({ characterId, enchantId, ...e, durationTotal: e.durationRemaining });
     }
   });
   logWrite('enchants', 'update', { characterId, enchantId, phase: 'trigger' });
