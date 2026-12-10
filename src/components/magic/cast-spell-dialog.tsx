@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Checkbox, Chip, Text } from 'react-native-paper';
 
+import { EffectDraftList, useEffectDrafts } from '@/components/magic/effect-drafts';
 import NumberField from '@/components/number-field';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
@@ -70,11 +71,13 @@ export default function CastSpellDialog({
   };
   const duration = resolvedDuration(spell.duration, vars);
   const targets = spellFormulaResult(spell.targets, vars);
+  const effectDrafts = useEffectDrafts(spell.modifiers, vars);
   const canEffect = nr != null && duration != null;
   const chosenPool = pool ?? pools[0]?.key ?? null;
   const canPay = spell.cost > 0 && chosenPool != null;
   const willPay = pay && canPay;
   const willEffect = makeEffect && canEffect;
+  const label = spell.name.trim() || 'Sortilège';
 
   const effectHint = !reading
     ? 'Saisis d’abord le résultat du jet.'
@@ -90,9 +93,9 @@ export default function CastSpellDialog({
       castSpell(characterId, spell.id, {
         nr,
         pay: willPay && chosenPool ? { pool: chosenPool, amount: spell.cost } : undefined,
-        effect:
+        effects:
           willEffect && duration != null
-            ? { label: spell.name.trim() || 'Sortilège', durationUnit: spell.durationUnit, durationRemaining: duration }
+            ? effectDrafts.build({ label, durationUnit: spell.durationUnit, durationRemaining: duration })
             : undefined,
       }),
       { characterId, spellId: spell.id },
@@ -107,7 +110,11 @@ export default function CastSpellDialog({
       title={`Lancer · ${spell.name.trim() || 'Sortilège'}`}
       dismiss={<Button onPress={onDismiss}>Annuler</Button>}
       actions={
-        <Button mode="contained" icon={dsIcon('magic')} onPress={cast} disabled={!willPay && !willEffect}>
+        <Button
+          mode="contained"
+          icon={dsIcon('magic')}
+          onPress={cast}
+          disabled={(!willPay && !willEffect) || (willEffect && !effectDrafts.ready)}>
           Lancer
         </Button>
       }>
@@ -179,10 +186,18 @@ export default function CastSpellDialog({
         {effectHint ? (
           <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>{effectHint}</Text>
         ) : willEffect && duration != null ? (
-          <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>
-            {spell.name.trim() || 'Sortilège'} · {duration} {timeUnitLabel(spell.durationUnit, duration)} ·
-            sans modificateur, à ajouter dans Effets actifs
-          </Text>
+          <>
+            <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>
+              {label} · {duration} {timeUnitLabel(spell.durationUnit, duration)}
+              {effectDrafts.drafts.length === 0 ? ' · sans modificateur, à ajouter dans Effets actifs' : ''}
+            </Text>
+            <EffectDraftList
+              characterId={characterId}
+              drafts={effectDrafts.drafts}
+              picks={effectDrafts.picks}
+              onPick={effectDrafts.pick}
+            />
+          </>
         ) : null}
       </View>
     </DsDialog>

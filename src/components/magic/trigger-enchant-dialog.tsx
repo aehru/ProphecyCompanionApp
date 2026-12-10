@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Checkbox, Text } from 'react-native-paper';
 
+import { EffectDraftList, useEffectDrafts } from '@/components/magic/effect-drafts';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
 import { timeUnitLabel } from '@/constants/prophecy';
@@ -44,6 +45,10 @@ export default function TriggerEnchantDialog({
   const canCharge = e.usesCurrent > 0;
   const willCharge = useCharge && canCharge;
   const willEffect = makeEffect && duration != null;
+  // `objet:` modifiers land on the enchanted object when it carries rollable stats.
+  const gear =
+    e.targetType === 'weapon' || e.targetType === 'shield' ? { kind: e.targetType, id: e.targetId } : null;
+  const effectDrafts = useEffectDrafts(failed ? '' : spell?.modifiers, { nr }, gear);
 
   const effectHint = failed
     ? 'Enchantement raté : pas d’effet.'
@@ -56,8 +61,10 @@ export default function TriggerEnchantDialog({
       'enchants',
       triggerEnchant(e.characterId, e.id, {
         useCharge: willCharge,
-        effect:
-          willEffect && duration != null ? { label, durationUnit: unit, durationRemaining: duration } : undefined,
+        effects:
+          willEffect && duration != null
+            ? effectDrafts.build({ label, durationUnit: unit, durationRemaining: duration })
+            : undefined,
       }),
       { characterId: e.characterId, enchantId: e.id },
     );
@@ -71,7 +78,11 @@ export default function TriggerEnchantDialog({
       title={`Déclencher · ${label}`}
       dismiss={<Button onPress={onDismiss}>Annuler</Button>}
       actions={
-        <Button mode="contained" icon={dsIcon('rune')} onPress={trigger} disabled={!willCharge && !willEffect}>
+        <Button
+          mode="contained"
+          icon={dsIcon('rune')}
+          onPress={trigger}
+          disabled={(!willCharge && !willEffect) || (willEffect && !effectDrafts.ready)}>
           Déclencher
         </Button>
       }>
@@ -111,10 +122,18 @@ export default function TriggerEnchantDialog({
         {effectHint ? (
           <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>{effectHint}</Text>
         ) : willEffect && duration != null ? (
-          <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>
-            {label} · {duration} {timeUnitLabel(unit, duration)} · sans modificateur, à ajouter dans
-            Effets actifs
-          </Text>
+          <>
+            <Text style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}>
+              {label} · {duration} {timeUnitLabel(unit, duration)}
+              {effectDrafts.drafts.length === 0 ? ' · sans modificateur, à ajouter dans Effets actifs' : ''}
+            </Text>
+            <EffectDraftList
+              characterId={e.characterId}
+              drafts={effectDrafts.drafts}
+              picks={effectDrafts.picks}
+              onPick={effectDrafts.pick}
+            />
+          </>
         ) : null}
       </View>
     </DsDialog>
