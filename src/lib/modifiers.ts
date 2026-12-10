@@ -21,6 +21,7 @@ import {
   EFFECT_TARGET_LABEL,
   PERMANENT_UNIT,
   TIME_UNIT_LABEL,
+  timeUnitLabel,
   WOUND_LEVELS,
   WOUND_RELIEF_TARGET,
 } from '@/constants/prophecy';
@@ -206,14 +207,15 @@ export function effectValueLabel(target: string | undefined, value: number): str
   return target === WOUND_RELIEF_TARGET && value >= WOUND_MALUS_MAX ? 'Tous' : fmtSignedMod(value);
 }
 
-/** What is left of an effect: « Permanent », or « 3 Tour ». */
+/** What is left of an effect: « Permanent », or « 3 tours » — the dialogs' own wording. */
 export function effectDurationLabel(e: {
   durationUnit?: string;
   durationRemaining?: number;
 }): string {
   const unit = e.durationUnit ?? 'round';
-  const label = TIME_UNIT_LABEL[unit] ?? unit;
-  return unit === PERMANENT_UNIT ? label : `${e.durationRemaining ?? 0} ${label}`;
+  if (unit === PERMANENT_UNIT) return TIME_UNIT_LABEL[unit] ?? unit;
+  const n = e.durationRemaining ?? 0;
+  return `${n} ${timeUnitLabel(unit, n) || unit}`;
 }
 
 /** Format a signed modifier for display, e.g. 1 → "+1", -5 → "-5". */

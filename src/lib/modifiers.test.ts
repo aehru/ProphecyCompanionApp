@@ -250,6 +250,7 @@ describe('effect display', () => {
 
   it('prints the remaining duration, or Permanent', () => {
     expect(effectDurationLabel({ durationUnit: 'permanent', durationRemaining: 0 })).toBe('Permanent');
-    expect(effectDurationLabel({ durationUnit: 'round', durationRemaining: 3 })).toMatch(/^3 /);
+    expect(effectDurationLabel({ durationUnit: 'round', durationRemaining: 3 })).toBe('3 tours');
+    expect(effectDurationLabel({ durationUnit: 'round', durationRemaining: 1 })).toBe('1 tour');
   });
 });

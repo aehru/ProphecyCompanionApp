@@ -6,7 +6,7 @@
 // repositories/cast.ts.
 
 import { ATTRIBUTS, CARACTERISTIQUES, EFFECT_TARGETS, SPHERE_LABEL } from '@/constants/prophecy';
-import { type FormulaVars, spellFormulaResult } from '@/lib/formula';
+import { computeFormula, type FormulaVars, parseFormula } from '@/lib/formula';
 import { gearTarget, type GearKind } from '@/lib/gear-bonus';
 import { type ModifierChoice, parseModifiers, resolveModifier } from '@/lib/modifier-grammar';
 import { skillTarget } from '@/lib/modifiers';
@@ -18,10 +18,10 @@ import { skillTarget } from '@/lib/modifiers';
  * effect started from a guessed duration would tick down a wrong number.
  */
 export function resolvedDuration(raw: string | null | undefined, vars: FormulaVars): number | null {
-  const text = spellFormulaResult(raw, vars);
-  if (text == null || !/^\d+$/.test(text.trim())) return null;
-  const n = Number(text);
-  return n > 0 ? n : null;
+  const parsed = parseFormula(raw ?? '', { nr: true, sphere: true, statut: true, tendance: true });
+  if (!parsed.ok || parsed.formula.terms.length === 0) return null;
+  const { total, symbolic } = computeFormula(parsed.formula, vars);
+  return symbolic.length === 0 && Number.isInteger(total) && total > 0 ? total : null;
 }
 
 /**
