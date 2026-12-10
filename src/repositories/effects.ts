@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, like, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, like, sql } from 'drizzle-orm';
 
 import { db, transaction, type Executor } from '@/db/client';
 import { effects, type NewEffect } from '@/db/schema';
@@ -30,9 +30,9 @@ function assertOneSource(data: Partial<NewEffect>) {
 }
 
 /** Add an effect. New effects start un-expired. */
-export async function createEffect(characterId: number, data: Partial<NewEffect> = {}) {
+export async function createEffect(characterId: number, data: Partial<NewEffect> = {}, x: Executor = db) {
   assertOneSource(data);
-  const [row] = await db
+  const [row] = await x
     .insert(effects)
     // The duration it starts with is its total, unless the caller says otherwise.
     .values({ characterId, expired: false, durationTotal: data.durationRemaining, ...data })
@@ -71,8 +71,14 @@ export async function deleteGearEffects(kind: GearKind, id: number, x: Executor 
  * this the delete itself would fail on a referenced row. Run it in the delete's
  * transaction.
  */
-export async function detachEffects(source: 'spellId' | 'enchantId', id: number, x: Executor = db) {
-  await x.update(effects).set({ [source]: null }).where(eq(effects[source], id));
+export async function detachEffects(
+  source: 'spellId' | 'enchantId',
+  ids: number | readonly number[],
+  x: Executor = db,
+) {
+  const list = typeof ids === 'number' ? [ids] : ids;
+  if (list.length === 0) return;
+  await x.update(effects).set({ [source]: null }).where(inArray(effects[source], [...list]));
 }
 
 /**

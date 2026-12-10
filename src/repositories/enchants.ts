@@ -142,7 +142,7 @@ export async function deleteEnchantsFor(
     .select({ id: enchants.id, sourceSpellId: enchants.sourceSpellId })
     .from(enchants)
     .where(bound);
-  for (const d of doomed) await detachEffects('enchantId', d.id, x);
+  await detachEffects('enchantId', doomed.map((d) => d.id), x);
   await x.delete(enchants).where(bound);
   logWrite('enchants', 'delete', { kind: targetType, id: targetId, reason: 'cascade' });
   // Same reasoning as `deleteEnchant`: a source nobody knows and nobody points

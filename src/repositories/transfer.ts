@@ -427,14 +427,22 @@ export async function importCharacters(
       }
       // A link that travelled as a position resolves against these: the fresh
       // ids of one table, in insertion order.
-      const newIds = async (t: GearTable) =>
-        (
-          await tx
+      // Read once per table: each is only read back after its own insert, and
+      // enchants, then effects, both resolve against the same spells and gear.
+      const idCache = new Map<GearTable, Promise<number[]>>();
+      const newIds = (t: GearTable) => {
+        let ids = idCache.get(t);
+        if (!ids) {
+          ids = tx
             .select({ id: t.id })
             .from(t)
             .where(eq(t.characterId, characterId))
             .orderBy(asc(t.id))
-        ).map((r) => r.id);
+            .then((rows) => rows.map((r) => r.id));
+          idCache.set(t, ids);
+        }
+        return ids;
+      };
       // No link to resolve: a favourite carries a rulebook slug, which means the
       // same thing on every device — or a house entry's uuid, written above.
       const favoriteRows = b.favorites ?? [];

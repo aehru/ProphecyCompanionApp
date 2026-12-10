@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm';
 
 import { SPHERES } from '@/constants/prophecy';
 import { type Executor, transaction } from '@/db/client';
-import { actualState, effects, enchants, magicReserves, type NewActualState } from '@/db/schema';
+import { actualState, enchants, magicReserves, type NewActualState } from '@/db/schema';
+import { createEffect } from '@/repositories/effects';
 import { logWrite } from '@/repositories/log';
 
 /**
@@ -65,9 +66,7 @@ export async function castSpell(
 ) {
   await transaction(async (tx) => {
     if (opts.pay && opts.pay.amount > 0) await spend(characterId, opts.pay.pool, opts.pay.amount, tx);
-    for (const e of opts.effects ?? []) {
-      await tx.insert(effects).values({ characterId, spellId, nr: opts.nr, ...e, durationTotal: e.durationRemaining });
-    }
+    for (const e of opts.effects ?? []) await createEffect(characterId, { spellId, nr: opts.nr, ...e }, tx);
   });
   logWrite('spells', 'update', { characterId, spellId, phase: 'cast' });
 }
@@ -91,9 +90,7 @@ export async function triggerEnchant(
         .set({ usesCurrent: Math.max(0, row.usesCurrent - 1) })
         .where(eq(enchants.id, enchantId));
     }
-    for (const e of opts.effects ?? []) {
-      await tx.insert(effects).values({ characterId, enchantId, ...e, durationTotal: e.durationRemaining });
-    }
+    for (const e of opts.effects ?? []) await createEffect(characterId, { enchantId, ...e }, tx);
   });
   logWrite('enchants', 'update', { characterId, enchantId, phase: 'trigger' });
 }
