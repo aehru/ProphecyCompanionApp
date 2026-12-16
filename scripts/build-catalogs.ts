@@ -62,7 +62,7 @@ import {
 } from '../src/constants/prophecy';
 import { parseCsvTable } from '../src/lib/csv';
 import { foldQuery } from '../src/lib/text-fold';
-import { parseFormula, parsePrerequisites } from '../src/lib/formula';
+import { parseFormula, parsePrerequisites, SPELL_VARIABLES } from '../src/lib/formula';
 import { type ModifierParseOptions, parseModifiers } from '../src/lib/modifier-grammar';
 import { type ManoeuvreRating, parseRating } from '../src/lib/manoeuvre';
 import { presetRevision } from '../src/lib/preset-revision';
@@ -580,10 +580,10 @@ function buildSpells(failures: Failure[]): SpellPreset[] {
 
     const inGameEffect = (rec.effetJeu ?? '').trim();
     const sensoryEffect = (rec.perception ?? '').trim();
-    const duration = readFormula(rec, 'duree', errors, { nr: true, sphere: true, statut: true }) ?? '';
-    const targets = readFormula(rec, 'cibles', errors, { nr: true, sphere: true, statut: true }) ?? '';
+    const duration = readFormula(rec, 'duree', errors, SPELL_VARIABLES) ?? '';
+    const targets = readFormula(rec, 'cibles', errors, SPELL_VARIABLES) ?? '';
     const tags = readTags(rec, 'tags', errors);
-    const modifiers = readModifiers(rec, 'modificateurs', errors, { nr: true, sphere: true, statut: true });
+    const modifiers = readModifiers(rec, 'modificateurs', errors, SPELL_VARIABLES);
     // Empty is the norm — only a handful of sortilèges are sworn to one dragon.
     const dragonOnly = readFlag(rec, 'reserveDragon', errors);
     const durationUnit = readOptionalEnum(

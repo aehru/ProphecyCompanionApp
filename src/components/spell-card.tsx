@@ -23,14 +23,14 @@ import { useDebouncedText } from '@/hooks/use-debounced-text';
 import TotalBadge from '@/components/ui/total-badge';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
-import { parseFormula } from '@/lib/formula';
+import { parseFormula, SPELL_VARIABLES } from '@/lib/formula';
 import type { SpellTotal } from '@/lib/spell-total';
 import { detachWrite } from '@/repositories/log';
 import { deleteSpell, updateSpell } from '@/repositories/spells';
 
 /** Validation message for a spell formula field (null = valid or empty). */
 function spellFormulaError(raw: string): string | null {
-  const res = parseFormula(raw, { nr: true, sphere: true, statut: true });
+  const res = parseFormula(raw, SPELL_VARIABLES);
   return res.ok ? null : res.error;
 }
 

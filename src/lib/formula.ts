@@ -379,6 +379,12 @@ export function formulaResult(
 }
 
 /**
+ * The variables a spell's formulas may use — durée, cibles and modifiers alike.
+ * One set, so the generator, the editor and the cast dialog accept the same text.
+ */
+export const SPELL_VARIABLES = { nr: true, sphere: true, statut: true, tendance: true } as const;
+
+/**
  * `formulaResult` with every spell variable enabled — a spell's durée or its
  * nombre de cibles. Same `vars` bag: pass whichever resolvers you hold, and the
  * rest stays symbolic.
@@ -387,7 +393,7 @@ export function spellFormulaResult(
   raw: string | null | undefined,
   vars: FormulaVars = {},
 ): string | null {
-  return formulaResult(raw, vars, { nr: true, sphere: true, statut: true, tendance: true });
+  return formulaResult(raw, vars, SPELL_VARIABLES);
 }
 
 export type Prerequisite = { carac: string; abbr: string; min: number };

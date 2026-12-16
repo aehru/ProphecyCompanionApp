@@ -6,7 +6,7 @@
 // repositories/cast.ts.
 
 import { ATTRIBUTS, CARACTERISTIQUES, EFFECT_TARGETS, SPHERE_LABEL } from '@/constants/prophecy';
-import { computeFormula, type FormulaVars, parseFormula } from '@/lib/formula';
+import { computeFormula, type FormulaVars, parseFormula, SPELL_VARIABLES } from '@/lib/formula';
 import { gearTarget, type GearKind } from '@/lib/gear-bonus';
 import { type ModifierChoice, parseModifiers, resolveModifier } from '@/lib/modifier-grammar';
 import { skillTarget } from '@/lib/modifiers';
@@ -18,7 +18,7 @@ import { skillTarget } from '@/lib/modifiers';
  * effect started from a guessed duration would tick down a wrong number.
  */
 export function resolvedDuration(raw: string | null | undefined, vars: FormulaVars): number | null {
-  const parsed = parseFormula(raw ?? '', { nr: true, sphere: true, statut: true, tendance: true });
+  const parsed = parseFormula(raw ?? '', SPELL_VARIABLES);
   if (!parsed.ok || parsed.formula.terms.length === 0) return null;
   const { total, symbolic } = computeFormula(parsed.formula, vars);
   return symbolic.length === 0 && Number.isInteger(total) && total > 0 ? total : null;
@@ -74,6 +74,8 @@ export type EffectDraft = {
   target: string | null;
   among: ModifierChoice | null;
   value: number;
+  /** The modifier's situation note (« en milieu urbain »), null when it always applies. */
+  condition: string | null;
   problem: string | null;
 };
 
@@ -87,12 +89,12 @@ export function effectDrafts(
   vars: FormulaVars,
   gear: { kind: GearKind; id: number } | null = null,
 ): EffectDraft[] {
-  const parsed = parseModifiers(raw, { nr: true, sphere: true, statut: true });
+  const parsed = parseModifiers(raw, SPELL_VARIABLES);
   // The catalogue never ships a broken cell; a hand-written one just pre-fills nothing.
   if (!parsed.ok) return [];
   return parsed.modifiers.map((m) => {
     const value = resolveModifier(m, vars);
-    const base = { target: null, among: null, value: value ?? 0 };
+    const base = { target: null, among: null, value: value ?? 0, condition: m.condition ?? null };
     // ponytail: the readers only add for now — a multiplier waits for effects.op (ROADMAP).
     if (m.op === 'mul') return { ...base, problem: 'multiplicateur, pas encore appliqué' };
     if (value == null) return { ...base, problem: 'valeur non calculable' };

@@ -47,9 +47,9 @@ describe('castPools', () => {
 describe('effectDrafts', () => {
   it('resolves each modifier against the cast, and lets a choice wait for the player', () => {
     expect(effectDrafts('competence:Discrétion=+5 ; all=1+NR ; attribut:?=+1', { nr: 2 })).toEqual([
-      { target: 'skill:Discrétion', among: null, value: 5, problem: null },
-      { target: 'all', among: null, value: 3, problem: null },
-      { target: null, among: 'attribut', value: 1, problem: null },
+      { target: 'skill:Discrétion', among: null, value: 5, condition: null, problem: null },
+      { target: 'all', among: null, value: 3, condition: null, problem: null },
+      { target: null, among: 'attribut', value: 1, condition: null, problem: null },
     ]);
   });
 
@@ -62,6 +62,11 @@ describe('effectDrafts', () => {
 
   it('lands an object stat on the enchanted weapon', () => {
     expect(effectDrafts('objet:degats=+5', {}, { kind: 'weapon', id: 7 })[0].target).toBe('weapon:7:damage');
+  });
+
+  it('carries the situation note and reads a tendance', () => {
+    const [d] = effectDrafts('skill:Esquive=TENDANCE_DRAGON [contre une attaque]', { tendance: () => 4 });
+    expect(d).toMatchObject({ value: 4, condition: 'contre une attaque', problem: null });
   });
 
   it('pre-fills nothing from an empty or broken cell', () => {

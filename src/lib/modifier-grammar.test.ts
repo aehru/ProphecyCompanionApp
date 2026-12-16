@@ -68,6 +68,14 @@ describe('parseModifiers', () => {
     expect(error('physique=x0')).toMatch(/nul ou négatif/);
   });
 
+  it('keeps a situation note apart from the value', () => {
+    const [m] = ok('skill:Orientation=+5 [en milieu urbain]');
+    expect(m).toMatchObject({ target: { key: 'skill:Orientation' }, condition: 'en milieu urbain' });
+    expect(resolveModifier(m)).toBe(5);
+    expect(ok('force=+1')[0].condition).toBeUndefined();
+    expect(error('force=+1 []')).toMatch(/Situation vide/);
+  });
+
   it('only lets through the variables its source opts into', () => {
     expect(error('all=1+NR', {})).toBeTruthy();
     expect(ok('all=TENDANCE_DRAGON', { tendance: true })).toHaveLength(1);

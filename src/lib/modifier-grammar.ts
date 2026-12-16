@@ -7,6 +7,9 @@
 //   physique=x3                  a multiplier — on the SHEET value only
 //   attribut:?=+1                the player picks the target at creation
 //   objet:degats=+5              the enchanted object's own stat
+//   skill:Orientation=+5 [en milieu urbain]
+//                                a situation note: the bonus still applies,
+//                                the note tells the player when it counts
 //
 // Parsing is strict and returns the first error, in French, so the generator
 // can refuse a cell and a future editor can show why. The grammar never says
@@ -37,6 +40,8 @@ export interface AuthoredModifier {
   target: ModifierTarget;
   op: ModifierOp;
   value: ParsedFormula;
+  /** When the bonus counts (« en milieu urbain »), shown to the player — never checked. */
+  condition?: string;
 }
 
 export type ModifiersParse = { ok: true; modifiers: AuthoredModifier[] } | { ok: false; error: string };
@@ -143,6 +148,12 @@ export function parseModifiers(input: string | null | undefined, opts: ModifierP
     if (!target.ok) return target;
 
     let rawValue = entry.slice(eq + 1).trim();
+    const note = /\s*\[([^\]]*)\]$/.exec(rawValue);
+    const condition = note?.[1].trim();
+    if (note) {
+      if (!condition) return { ok: false, error: `Situation vide : ${entry.trim()}` };
+      rawValue = rawValue.slice(0, note.index).trim();
+    }
     const op: ModifierOp = /^[x×*]/i.test(rawValue) ? 'mul' : 'add';
     if (op === 'mul') rawValue = rawValue.slice(1).trim();
     if (rawValue === '') return { ok: false, error: `Valeur manquante : ${entry.trim()}` };
@@ -161,7 +172,7 @@ export function parseModifiers(input: string | null | undefined, opts: ModifierP
         return { ok: false, error: `Multiplicateur nul ou négatif : ${entry.trim()}` };
       }
     }
-    modifiers.push({ target: target.target, op, value: parsed.formula });
+    modifiers.push({ target: target.target, op, value: parsed.formula, ...(condition && { condition }) });
   }
   return { ok: true, modifiers };
 }
