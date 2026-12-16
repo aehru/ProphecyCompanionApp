@@ -50,21 +50,14 @@ export default function TriggerEnchantDialog({
     e.targetType === 'weapon' || e.targetType === 'shield' ? { kind: e.targetType, id: e.targetId } : null;
   const effectDrafts = useEffectDrafts(failed ? '' : spell?.modifiers, { nr }, gear);
 
-  const effectHint = failed
-    ? 'Enchantement raté : pas d’effet.'
-    : duration == null
-      ? 'Durée non calculable : crée l’effet à la main si besoin.'
-      : null;
+  const effectHint = failed ? 'Enchantement raté : pas d’effet.' : null;
 
   const trigger = () => {
     detachWrite(
       'enchants',
       triggerEnchant(e.characterId, e.id, {
         useCharge: willCharge,
-        effects:
-          willEffect && duration != null
-            ? effectDrafts.build({ label, durationUnit: unit, durationRemaining: duration })
-            : undefined,
+        effects: willEffect ? effectDrafts.build(label, unit, duration) : undefined,
       }),
       { characterId: e.characterId, enchantId: e.id },
     );
@@ -108,7 +101,6 @@ export default function TriggerEnchantDialog({
       <CreateEffectSection
         characterId={e.characterId}
         checked={willEffect}
-        disabled={duration == null}
         onToggle={() => setMakeEffect((v) => !v)}
         hint={effectHint}
         label={label}

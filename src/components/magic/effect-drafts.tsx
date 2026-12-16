@@ -19,7 +19,8 @@ import { skillsQuery } from '@/repositories/skills';
 // source spell's `modifiers`. Each dialog keeps only its own half — the roll
 // and the pools for a cast, the charge for a trigger.
 
-type Timing = Omit<CastEffect, 'target' | 'value'>;
+/** Why « Créer l'effet » is off when the dialog has no reason of its own. */
+const NO_DURATION = 'Durée non calculable : crée l’effet à la main si besoin.';
 type Drafts = ReturnType<typeof useEffectDrafts>;
 
 /**
@@ -42,10 +43,20 @@ export function useEffectDrafts(
     pick: (i: number, key: string) => setPicks((p) => ({ ...p, [i]: key })),
     /** Every `?` answered — the commit button waits for it rather than guessing one. */
     ready: usable.every(({ d, i }) => targetOf(d, i) != null),
-    build: (timing: Timing): CastEffect[] =>
-      usable.length === 0
+    /** The writer's list, or undefined when there is no number of units to start with. */
+    build: (label: string, durationUnit: string, duration: number | null): CastEffect[] | undefined => {
+      if (duration == null) return undefined;
+      const timing = { label, durationUnit, durationRemaining: duration };
+      return usable.length === 0
         ? [timing]
-        : usable.map(({ d, i }) => ({ ...timing, target: targetOf(d, i) ?? 'all', value: d.value })),
+        : usable.map(({ d, i }) => ({
+            ...timing,
+            // The situation rides in the label: it is what the Effets actifs row shows.
+            label: d.condition ? `${timing.label} · ${d.condition}` : timing.label,
+            target: targetOf(d, i) ?? 'all',
+            value: d.value,
+          }));
+    },
   };
 }
 
@@ -70,13 +81,14 @@ export function DurationLine({
 }
 
 /**
- * The « Créer l'effet » box. `hint` explains why it cannot be ticked; once
- * ticked it lists what will be started, with a picker for each `?`.
+ * The « Créer l'effet » box. `hint` is the dialog's own reason it cannot be
+ * ticked (no roll yet, a failure); a durée that did not resolve is handled here.
+ * Once ticked it lists what will be started, with a picker for each `?`.
  */
 export function CreateEffectSection({
   characterId,
   checked,
-  disabled,
+  disabled = false,
   onToggle,
   hint,
   label,
@@ -86,7 +98,7 @@ export function CreateEffectSection({
 }: {
   characterId: number;
   checked: boolean;
-  disabled: boolean;
+  disabled?: boolean;
   onToggle: () => void;
   hint: string | null;
   label: string;
@@ -96,18 +108,19 @@ export function CreateEffectSection({
 }) {
   const theme = useProphecyTheme();
   const muted = { color: theme.colors.onSurfaceVariant };
+  const why = hint ?? (duration == null ? NO_DURATION : null);
   return (
     <View>
       <Checkbox.Item
         label="Créer l'effet"
         position="leading"
         status={checked ? 'checked' : 'unchecked'}
-        disabled={disabled}
+        disabled={disabled || duration == null}
         onPress={onToggle}
         style={styles.checkbox}
       />
-      {hint ? (
-        <Text style={[styles.hint, muted]}>{hint}</Text>
+      {why ? (
+        <Text style={[styles.hint, muted]}>{why}</Text>
       ) : checked && duration != null ? (
         <>
           <Text style={[styles.hint, muted]}>
@@ -133,10 +146,12 @@ function DraftList({ characterId, drafts: { drafts, picks, pick } }: { character
     <View style={styles.list}>
       {drafts.map((d, i) => {
         const value = effectValueLabel(d.target ?? picks[i], d.value);
+        const when = d.condition ? ` · ⓘ ${d.condition}` : '';
         if (d.problem) {
           return (
             <Text key={i} style={[styles.line, { color: theme.colors.onSurfaceVariant }]}>
-              {value} · {d.problem}
+              {value}
+              {when} · {d.problem}
             </Text>
           );
         }
@@ -144,12 +159,15 @@ function DraftList({ characterId, drafts: { drafts, picks, pick } }: { character
           return (
             <Text key={i} style={styles.line}>
               {labelOf(d.target)} {value}
+              {when}
             </Text>
           );
         }
         return (
           <View key={i} style={styles.choice}>
-            <Text style={styles.line}>{value} · au choix</Text>
+            <Text style={styles.line}>
+              {value} · au choix{when}
+            </Text>
             <SelectField
               label="Cible"
               options={choiceOptions(d.among ?? 'any', (skills ?? []).map((s) => s.name))}

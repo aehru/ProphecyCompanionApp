@@ -52,7 +52,8 @@ export default function CastSpellDialog({
   const { data: sheet } = useLiveQuery(characterQuery(characterId), [characterId]);
   const { data: state } = useLiveQuery(actualStateQuery(characterId), [characterId]);
   const { data: reserves } = useLiveQuery(magicReservesQuery(characterId), [characterId]);
-  const pools = castPools(asNumRecord(sheet?.[0] ?? {}), asNumRecord(state?.[0] ?? {}), reserves ?? [], spell.sphere);
+  const rec = asNumRecord(sheet?.[0] ?? {});
+  const pools = castPools(rec, asNumRecord(state?.[0] ?? {}), reserves ?? [], spell.sphere);
 
   const [score, setScore] = useState('');
   const [pay, setPay] = useState(false);
@@ -68,6 +69,7 @@ export default function CastSpellDialog({
     sphere: (key) => (key == null ? total.sphere : null),
     carac: caracValue,
     statut,
+    tendance: (k) => rec[k] ?? 0,
   };
   const duration = resolvedDuration(spell.duration, vars);
   const targets = spellFormulaResult(spell.targets, vars);
@@ -83,9 +85,7 @@ export default function CastSpellDialog({
     ? 'Saisis d’abord le résultat du jet.'
     : !reading.success
       ? 'Échec : le sort ne produit pas d’effet.'
-      : duration == null
-        ? 'Durée non calculable : crée l’effet à la main si besoin.'
-        : null;
+      : null;
 
   const cast = () => {
     detachWrite(
@@ -93,10 +93,7 @@ export default function CastSpellDialog({
       castSpell(characterId, spell.id, {
         nr,
         pay: willPay && chosenPool ? { pool: chosenPool, amount: spell.cost } : undefined,
-        effects:
-          willEffect && duration != null
-            ? effectDrafts.build({ label, durationUnit: spell.durationUnit, durationRemaining: duration })
-            : undefined,
+        effects: willEffect ? effectDrafts.build(label, spell.durationUnit, duration) : undefined,
       }),
       { characterId, spellId: spell.id },
     );
