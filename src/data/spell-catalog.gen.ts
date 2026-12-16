@@ -5,7 +5,7 @@ import type { SpellPreset } from './spell-catalog';
 export const SPELL_CATALOG_DATA: SpellPreset[] = [
   {
     "id": "cache-cache",
-    "revision": "5ea78d58e905",
+    "revision": "76e05e7c8af3",
     "data": {
       "name": "Cache-cache",
       "level": 1,
@@ -26,12 +26,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "exploration"
-      ]
+      ],
+      "modifiers": "skill:Discrétion=+5"
     }
   },
   {
     "id": "chemin-de-khy",
-    "revision": "19dd1050750e",
+    "revision": "4a062fcf7e2c",
     "data": {
       "name": "Chemin de Khy",
       "level": 1,
@@ -53,7 +54,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "self",
         "exploration",
         "urban"
-      ]
+      ],
+      "modifiers": "skill:Orientation=+5 [en milieu urbain] ; skill:Vie en cité=+5 [s'orienter en milieu urbain]"
     }
   },
   {
@@ -136,7 +138,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "heureuse-coincidence",
-    "revision": "deba3c5442f7",
+    "revision": "c5e2eee4fa4f",
     "data": {
       "name": "Heureuse coïncidence",
       "level": 1,
@@ -154,7 +156,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "detection",
         "social"
-      ]
+      ],
+      "modifiers": "social=1+NR [première conversation avec la personne observée]"
     }
   },
   {
@@ -263,7 +266,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "sourire-enchanteur",
-    "revision": "bbd66785b370",
+    "revision": "222ec02c8533",
     "data": {
       "name": "Sourire enchanteur",
       "level": 1,
@@ -283,7 +286,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "social"
-      ]
+      ],
+      "modifiers": "social=+3"
     }
   },
   {
@@ -522,7 +526,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "lame-ardente",
-    "revision": "01d968394725",
+    "revision": "a1559f5e6930",
     "data": {
       "name": "Lame ardente",
       "level": 1,
@@ -542,7 +546,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:degats=+10 [lame enflammée]"
     }
   },
   {
@@ -825,7 +830,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "force-du-forgeron",
-    "revision": "22800b06b2e5",
+    "revision": "8af02128c7d9",
     "data": {
       "name": "Force du forgeron",
       "level": 1,
@@ -845,7 +850,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "ally",
         "combat"
-      ]
+      ],
+      "modifiers": "force=+5"
     }
   },
   {
@@ -898,7 +904,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "lame-du-heros",
-    "revision": "a539ec6a4810",
+    "revision": "37e077730c09",
     "data": {
       "name": "Lame du héros",
       "level": 1,
@@ -919,7 +925,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:degats=+5"
     }
   },
   {
@@ -972,7 +979,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "poing-dacier",
-    "revision": "400be7b8cd7c",
+    "revision": "85796a64a32c",
     "data": {
       "name": "Poing d'acier",
       "level": 1,
@@ -993,7 +1000,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "competence:?=+5 [membre transformé en outil]"
     }
   },
   {
@@ -1325,7 +1333,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "parterre-de-fleurs",
-    "revision": "bf0f5c905a1d",
+    "revision": "3cd6d89b05f8",
     "data": {
       "name": "Parterre de fleurs",
       "level": 1,
@@ -1345,12 +1353,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "ally",
         "social"
-      ]
+      ],
+      "modifiers": "social=1+NR [un seul jet de Compétence liée au Social]"
     }
   },
   {
     "id": "puissance-du-dragon",
-    "revision": "59e0619462eb",
+    "revision": "4da835a7e4b4",
     "data": {
       "name": "Puissance du dragon",
       "level": 1,
@@ -1370,7 +1379,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:degats=+5"
     }
   },
   {
@@ -1399,7 +1409,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "vitalite-naturelle",
-    "revision": "f5869077abd6",
+    "revision": "28d752a4c756",
     "data": {
       "name": "Vitalité naturelle",
       "level": 1,
@@ -1419,7 +1429,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "ally",
         "combat"
-      ]
+      ],
+      "modifiers": "attribut:?=+1"
     }
   },
   {
@@ -1734,7 +1745,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "sapience-singuliere",
-    "revision": "171452b54db3",
+    "revision": "8a783b706272",
     "data": {
       "name": "Sapience singulière",
       "level": 1,
@@ -1751,7 +1762,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
       "tags": [
         "buff",
         "self"
-      ]
+      ],
+      "modifiers": "competence:?=1+NR [un unique jet, Compétence liée au Mental]"
     }
   },
   {
@@ -1960,7 +1972,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "arme-de-puissance",
-    "revision": "fd2dc86ec2a4",
+    "revision": "afaf307a5ae0",
     "data": {
       "name": "Arme de puissance",
       "level": 1,
@@ -1980,7 +1992,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:degats=+5"
     }
   },
   {
@@ -2769,7 +2782,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "file-vent",
-    "revision": "6b6b1a5be78f",
+    "revision": "e00c839e3ece",
     "data": {
       "name": "File vent",
       "level": 1,
@@ -2790,12 +2803,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "skill:Esquive=+5"
     }
   },
   {
     "id": "fleches-de-sang",
-    "revision": "abb7b41d1b66",
+    "revision": "5af143a56fb4",
     "data": {
       "name": "Flèches de sang",
       "level": 1,
@@ -2815,12 +2829,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:degats=+5 [flèches enchantées]"
     }
   },
   {
     "id": "gants-de-legerete",
-    "revision": "78206c5803dd",
+    "revision": "267163ba696d",
     "data": {
       "name": "Gants de légèreté",
       "level": 1,
@@ -2840,7 +2855,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "exploration"
-      ]
+      ],
+      "modifiers": "skill:Escalade=+10"
     }
   },
   {
@@ -2969,7 +2985,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "route-des-vents",
-    "revision": "a078ce24de01",
+    "revision": "276f80cb9955",
     "data": {
       "name": "Route des vents",
       "level": 1,
@@ -2990,7 +3006,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "exploration"
-      ]
+      ],
+      "modifiers": "skill:Orientation=+5 [en milieu naturel]"
     }
   },
   {
@@ -3477,7 +3494,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "lombre-des-ruelles",
-    "revision": "fc7ac9a274b6",
+    "revision": "0f1d78d62329",
     "data": {
       "name": "L'ombre des ruelles",
       "level": 2,
@@ -3500,7 +3517,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "detection",
         "self",
         "urban"
-      ]
+      ],
+      "modifiers": "skill:Discrétion=SPHERE"
     }
   },
   {
@@ -3605,7 +3623,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "la-robe-du-citadin",
-    "revision": "5e89f6a294af",
+    "revision": "8adb2e3f7dd4",
     "data": {
       "name": "La robe du citadin",
       "level": 3,
@@ -3626,7 +3644,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "urban"
-      ]
+      ],
+      "modifiers": "social=+1"
     }
   },
   {
@@ -3708,7 +3727,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "fulgurance",
-    "revision": "6c1ecb7e0362",
+    "revision": "9c491b54f69a",
     "data": {
       "name": "Fulgurance",
       "level": 1,
@@ -3729,7 +3748,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "skill:Esquive=+3"
     }
   },
   {
@@ -4790,7 +4810,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "lien-primordial",
-    "revision": "9b0035810ff0",
+    "revision": "cab35c515f22",
     "data": {
       "name": "Lien primordial",
       "level": 2,
@@ -4810,7 +4830,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "carac:?=1+NR [si le mage prend un bonus plutôt qu'une faculté]"
     }
   },
   {
@@ -4842,7 +4863,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "la-lame-du-chasseur",
-    "revision": "0b736c2c3373",
+    "revision": "cbe2b635d7da",
     "data": {
       "name": "La lame du chasseur",
       "level": 2,
@@ -4860,7 +4881,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:toucher=3+NR [contre le type de créature choisi] ; objet:degats=3+NR [contre le type de créature choisi]"
     }
   },
   {
@@ -4918,7 +4940,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "marteau-de-chene",
-    "revision": "f485d9437146",
+    "revision": "ec6266c04bb9",
     "data": {
       "name": "Marteau de chêne",
       "level": 3,
@@ -4938,7 +4960,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "attack",
         "summoning",
         "combat"
-      ]
+      ],
+      "modifiers": "skill:Armes contondantes=NR [avec le gourdin invoqué]"
     }
   },
   {
@@ -5069,7 +5092,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "ecaille-de-la-terre",
-    "revision": "a00eaa344a47",
+    "revision": "758e551b116a",
     "data": {
       "name": "Ecaille de la terre",
       "level": 3,
@@ -5090,7 +5113,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "protection",
         "object",
         "combat"
-      ]
+      ],
+      "modifiers": "objet:toucher=+4 [parade contre feu, froid, foudre, créature animale, draconique ou élémentaire]"
     }
   },
   {
@@ -5870,7 +5894,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "croisee",
-    "revision": "ceb3d1dff5b6",
+    "revision": "02930865ef86",
     "data": {
       "name": "Croisée",
       "level": 2,
@@ -5891,7 +5915,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "ally",
         "social"
-      ]
+      ],
+      "modifiers": "social=x2 [prochain jet de Communication ou d'Influence]"
     }
   },
   {
@@ -6150,7 +6175,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "baume-apaisant",
-    "revision": "5c3b8bc654f9",
+    "revision": "8216ef5c2345",
     "data": {
       "name": "Baume apaisant",
       "level": 3,
@@ -6171,7 +6196,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "object",
         "social"
-      ]
+      ],
+      "modifiers": "skill:Séduction=+3 ; skill:Diplomatie=+3 ; skill:Marchandage=+3 ; skill:Artisanat élémentaire=+3"
     }
   },
   {
@@ -6200,7 +6226,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "limpulsion",
-    "revision": "6d913d785e00",
+    "revision": "2e9e892831e1",
     "data": {
       "name": "L'impulsion",
       "level": 1,
@@ -6221,12 +6247,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "ally",
         "combat"
-      ]
+      ],
+      "modifiers": "competence:?=COO [une seule action précise, Compétence de Physique]"
     }
   },
   {
     "id": "conscience",
-    "revision": "0ce3dadbc5f1",
+    "revision": "db474fff0f82",
     "data": {
       "name": "Conscience",
       "level": 1,
@@ -6245,7 +6272,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "detection",
         "self"
-      ]
+      ],
+      "modifiers": "all=3+2/NR [contact, télépathie, divination, atteindre un être vivant ou une information, en extérieur]"
     }
   },
   {
@@ -6380,7 +6408,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "orphelin-des-vents",
-    "revision": "4c173fc6577f",
+    "revision": "df3734a24c84",
     "data": {
       "name": "Orphelin des vents",
       "level": 3,
@@ -6402,12 +6430,13 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "skill:Esquive=TENDANCE_DRAGON"
     }
   },
   {
     "id": "nemesis",
-    "revision": "1d35a1c0e980",
+    "revision": "7c11907e0afb",
     "data": {
       "name": "Nemesis",
       "level": 3,
@@ -6428,6 +6457,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "combat",
         "ritual"
       ],
+      "modifiers": "all=+5 [actions liées à l'objet, lors de la scène finale]",
       "dragonOnly": true
     }
   },
@@ -7002,7 +7032,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "fenetre-des-revelations",
-    "revision": "f6a8c0c9a73e",
+    "revision": "901713ae80b7",
     "data": {
       "name": "Fenêtre des révélations",
       "level": 1,
@@ -7021,7 +7051,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "detection",
         "object",
         "urban"
-      ]
+      ],
+      "modifiers": "perception=NR [retrouver une illusion découverte]"
     }
   },
   {
@@ -7050,7 +7081,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "pas-du-gecko",
-    "revision": "a761b43c747d",
+    "revision": "02b2444a8429",
     "data": {
       "name": "Pas du gecko",
       "level": 3,
@@ -7072,7 +7103,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "movement",
         "self",
         "exploration"
-      ]
+      ],
+      "modifiers": "skill:Athlétisme=+10 [escalade]"
     }
   },
   {
@@ -7327,7 +7359,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "metal-servile",
-    "revision": "ac508d6ff689",
+    "revision": "f594de088031",
     "data": {
       "name": "Métal servile",
       "level": 3,
@@ -7347,7 +7379,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "creation",
         "utility",
         "object"
-      ]
+      ],
+      "modifiers": "competence:?=+2 [travailler le métal traité]"
     }
   },
   {
@@ -7620,7 +7653,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "souplesse-de-languille",
-    "revision": "ea2f1e3f5355",
+    "revision": "52bb8016aa1b",
     "data": {
       "name": "Souplesse de l'anguille",
       "level": 2,
@@ -7641,7 +7674,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "self",
         "combat"
-      ]
+      ],
+      "modifiers": "coordination=NR ; physique=+1 ; skill:Corps à corps=+3 ; skill:Acrobaties=+3 ; skill:Athlétisme=+3 ; skill:Equitation=+3 ; skill:Escalade=+3 ; skill:Esquive=+3 ; skill:Natation=+3"
     }
   },
   {
@@ -7748,7 +7782,7 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
   },
   {
     "id": "force-de-brorne",
-    "revision": "93de6c0104cd",
+    "revision": "973c48d65f31",
     "data": {
       "name": "Force de Brorne",
       "level": 2,
@@ -7768,7 +7802,8 @@ export const SPELL_CATALOG_DATA: SpellPreset[] = [
         "buff",
         "utility",
         "self"
-      ]
+      ],
+      "modifiers": "force=x3 [soulever, déplacer ou soutenir une charge]"
     }
   },
   {
