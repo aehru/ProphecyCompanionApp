@@ -722,7 +722,9 @@ export const effects = sqliteTable('effects', {
   // source is DERIVED from which one is set, never stored as its own column.
   // `set null`, not cascade, unlike itemId: forgetting a spell or losing the
   // enchanted object does not end what was already cast — the row simply
-  // becomes a manual one, its label still carrying the name.
+  // becomes a manual one, its label still carrying the name. The live DB has
+  // NO ACTION here (drizzle's ADD COLUMN drops it): repositories/effects
+  // `detachEffects` does the nulling, in the delete's transaction.
   spellId: integer('spell_id').references(() => spells.id, { onDelete: 'set null' }),
   enchantId: integer('enchant_id').references(() => enchants.id, { onDelete: 'set null' }),
   // The duration the effect started with, for the « 2 / 3 tours » progress.

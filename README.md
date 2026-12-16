@@ -40,10 +40,10 @@ during a session: wounds, ressources, initiative, effets, réserve de magie.
 | Screen | What you get |
 | --- | --- |
 | **Accueil** | Avatar, the three tendances as ring gauges, vitals in brief, avantages & désavantages with their point balance, optional full illustration, free-form dice roller. |
-| **Fiche** | The whole sheet: tendances, 8 caractéristiques, attributs, initiative dice (temporary ones included — deux armes, sorts…), santé, effets, armure & bouclier pools, ressources, conditions, biographie. |
+| **Fiche** | The whole sheet: tendances, 8 caractéristiques, attributs, initiative dice (temporary ones included — deux armes, sorts…), santé, effets (opening « Effets actifs », grouped by where each came from), armure & bouclier pools, ressources, conditions, biographie. |
 | **Compétences** | Skills linked to attributs, from the Prophecy 2e catalogue or your own, with search + attribut filters within thumb reach. |
 | **Inventaire** | Argent, armes (rulebook catalogue + formulas + prerequisites), armures, boucliers, objets. |
-| **Magie** | Disciplines, réserve globale + spheres, standalone réserve objects, sortilèges grouped by sphère with search + favoris, enchantements bound to gear. |
+| **Magie** | Disciplines, réserve globale + spheres, standalone réserve objects, sortilèges grouped by sphère with search + favoris, enchantements bound to gear. « Lancer le sort » / « Déclencher » resolve the NR and the durée, pay the coût or a charge, and start the effects the spell grants. |
 | **Catalogues** | The five rulebook catalogues as pure reference — armes, armures, boucliers, sortilèges, avantages / désavantages — with no character attached. |
 | **Campagnes** | The GM's table — PNJ, La Compagnie, initiative order — local by default, networked if you attach a server. |
 | **Personnages** | Long-press to select characters, then duplicate, export to JSON (sauvegarde or partage) or delete. |

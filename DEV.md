@@ -78,7 +78,7 @@ bun run test:watch    # vitest (watch mode)
 Tests live next to their source as `*.test.ts` (e.g. [src/lib/formula.test.ts](src/lib/formula.test.ts)). The `@/` alias is mirrored in [vitest.config.mts](vitest.config.mts) so imports match the app.
 
 **Covered today:**
-- Pure logic — `lib/formula` (weapon formula parse/compute), `lib/modifiers` (wound malus + effect stacking), `lib/character-transfer` (export/import serialize + validate), `lib/character-values`, `lib/csv`, `lib/dice`, `lib/uuid`, `lib/weapon-skill`, `lib/skill-groups` + `lib/skill-grouping`, `lib/spell-total`, `lib/initiative-order`, `lib/npc-name`. Keep new pure logic covered here.
+- Pure logic — `lib/formula` (weapon formula parse/compute), `lib/modifiers` (wound malus + effect stacking), `lib/modifier-grammar` (the `modificateurs` cells), `lib/cast` (cast pools, durée, effect drafts), `lib/effect-groups` (Effets actifs by source), `lib/character-transfer` (export/import serialize + validate), `lib/character-values`, `lib/csv`, `lib/dice`, `lib/uuid`, `lib/weapon-skill`, `lib/skill-groups` + `lib/skill-grouping`, `lib/spell-total`, `lib/initiative-order`, `lib/npc-name`. Keep new pure logic covered here.
 - **Campaign wire** — `lib/campaign-protocol` (builders + tolerant parser), `lib/campaign-client` (reconnecting socket, injected WS), `lib/campaign-live` (projection signature), `lib/roster-merge` (local wins on collision).
 - **Two privacy guards** — [character-share.test.ts](src/lib/character-share.test.ts) fails if the campaign projection widens beyond its allowed set, [redact.test.ts](src/lib/log/redact.test.ts) fails if the log's deny-before-allow order is undone. Neither may be relaxed to make a change pass.
 - **Catalogue freshness** — [src/data/catalog.test.ts](src/data/catalog.test.ts) re-runs the CSV generator and diffs the committed `.gen.ts`.
@@ -206,6 +206,7 @@ src/
       new.tsx                # create-character modal
       [id]/
         _layout.tsx          # per-character stack: weapon/armor/shield/spell/effect/enchant modals
+        effects.tsx          #   « Effets actifs »: every effect grouped by source, « Le temps passe »
         weapon/               #   catalog picker + full-screen editor (modal routes)
         armor/                #   catalog picker + full-screen editor (modal routes)
         shield/                #   catalog picker + full-screen editor (modal routes)
@@ -220,6 +221,8 @@ src/
     gm-character-sheet.tsx    # the GM's read of a roster entry (embedded pane or bottom sheet)
     campaign/                 # roster list/cards, initiative list, NPC editors, QR scanner
     fiche/                    # per-section fiche cards (health, armor, shield, money, resources…)
+    effects/                  # Fiche strip, per-target modifier summary, « Le temps passe » bar
+    magic/                    # spell book, enchant rows, « Lancer le sort » / « Déclencher » dialogs
     ui/                      # small primitives (ds-dialog, tab-pager, section-card, columns, stat-chip)
   constants/
     prophecy.ts              # game domain: tendances, caracs, attributs, skills, wounds, resources
@@ -231,7 +234,8 @@ src/
                              # use-local-roster, use-character-projections, use-prophecy-theme…
   data/                      # rulebook catalogues: *-catalog.ts (types) + *.gen.ts (generated) per gear type
     weapon-constants.ts / armor-constants.ts  # taxonomy (categories/handedness), kept out of the .gen import graph
-  lib/                       # pure engines: formula, modifiers, character-values, csv, character-transfer,
+  lib/                       # pure engines: formula, modifiers, modifier-grammar, cast, effect-groups,
+                             # character-values, csv, character-transfer,
                              # weapon-skill, skill-groups, initiative-order, dice, uuid,
                              # campaign-protocol / campaign-client / character-share / roster-merge
     log/                     # diagnostic log: pure core + platform-split sink (see below)
@@ -255,7 +259,7 @@ The core split (see [src/db/schema.ts](src/db/schema.ts), which has the full, cu
 - **`weapons`** / **`armor`** / **`shields`** — one row per owned item, FK cascade on character delete. `armor` and `shields` share most columns (category — armor only —, prerequisites, creation difficulty/time, special, `encombrementMalus`); kept as separate tables rather than one polymorphic table because their column shapes genuinely differ (a shield also has a `damage` formula, armor doesn't). `weapons.equippedHand` is a nullable enum (multi-slot, hand-aware); `armor.equipped` / `shields.equipped` are plain exclusive booleans (one of each equipped at a time, independent of each other and of weapon hands).
 - **`enchants`** — polymorphic: `targetType` (`weapon`/`armor`/`shield`/`item`) + `targetId` point at one of the gear tables above. No real FK (SQLite can't cascade across four possible parents), so each gear repo's delete function purges matching enchants itself via `deleteEnchantsFor`.
 - **`magic_reserves`** — reserve *objects* (gemme, bâton, talisman). The exception to the sheet/state split: `max` and `current` both sit on the row, because each object is an independent pool that never touches the global réserve.
-- **`effects`** — temporary bonus/malus rows, targeting every roll, one caractéristique or one attribut. Folded into stat totals by `lib/modifiers`, alongside the wound malus.
+- **`effects`** — temporary bonus/malus rows, targeting every roll, a caractéristique, an attribut, a compétence (`skill:<name>`), a gear stat (`weapon:<id>:damage`) or the wound malus (`wounds`). Folded into stat totals by `lib/modifiers`, alongside the wound malus. At most one source link: `itemId` (cascade), `spellId` / `enchantId` (unlinked by `detachEffects` when the source is deleted — the DB has NO ACTION there). A cast keeps its `nr`; `durationTotal` drives the progress bar.
 - **`campaigns` / `campaign_shares` / `gm_notes`** — campaign mode (below). `code`, `server_url` and `gm_token` are all **nullable**: a GM's table exists before any server does.
 - **`characters.uuid`** — the portable id that survives export/import and device changes (minted by a `$defaultFn`, backfilled on launch by `backfillCharacterUuids`). It is the `charId` on the campaign wire and the key of `gm_notes`.
 - **`weapons.skillName`** — a **`skills.name`**, not a category: a weapon's attack total *is* its compétence's total. Resolution (row → catalogue → unknown) lives in [src/lib/weapon-skill.ts](src/lib/weapon-skill.ts); the attribut always comes from the skill, never hardcoded.

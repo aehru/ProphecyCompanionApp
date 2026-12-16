@@ -220,7 +220,7 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   durée and cibles resolve, and the two boxes stay off by default. The pool
   question is answered by asking every time — sphère, réserve or a reserve
   object ([lib/cast.ts](src/lib/cast.ts) `castPools`). The effect is an `effects`
-  row linked by `spell_id` with its `nr`, starting with no modifier; « Déclencher »
+  row linked by `spell_id` with its `nr`, pre-filled from the spell's `modificateurs`; « Déclencher »
   on an enchant row is the same flow off the enchanter's stored roll. Both
   writes are one transaction ([repositories/cast.ts](src/repositories/cast.ts)).
   The original brief follows. The last piece of the spell
@@ -285,6 +285,12 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   on an NPC. An enchant on an object targets that object
   (`weapon:<id>:damage`). _Order:_ grammar + spells (the cast dialog pre-fills
   its effect) → faveurs → while-held passives → roller toggles.
+  _Landed:_ the grammar, the spells' column (35 sortilèges authored) and the
+  pre-fill. A situation note rides after the value — `skill:Orientation=+5
+  [en milieu urbain]` — and lands in the effect's label: the bonus counts, the
+  player judges when. Left out on purpose until targeting lands: maluses on a
+  victim. Left as prose: protection, initiative, attack rolls, difficulties
+  imposed on others, the Chance attribut, piecewise values (Force de la nature).
 - [x] **« Mettre à jour depuis le catalogue » — propagate rulebook corrections
   to spells players already picked.** Provenance (`spells.preset_id` +
   `preset_revision`, the preset's content fingerprint from `lib/preset-revision`)
