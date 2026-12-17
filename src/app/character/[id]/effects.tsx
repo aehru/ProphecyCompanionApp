@@ -26,7 +26,13 @@ export default function EffectsScreen() {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.container, contentWidth]}>
-        <EffectsCard characterId={characterId} effects={list} skills={skills ?? []} editing={false} />
+        <EffectsCard
+          characterId={characterId}
+          effects={list}
+          skills={skills ?? []}
+          editing={false}
+          addInHeader
+        />
       </ScrollView>
       {list.some((e) => !e.expired) ? (
         <View
