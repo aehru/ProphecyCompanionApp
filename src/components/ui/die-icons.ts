@@ -11,8 +11,8 @@ import { type IconName } from '@/components/ui/icon';
  *
  * Ordered weapons first, since the case that prompted the feature is two-weapon
  * fighting: `hand` for main/off, then the blades, then the ranged pair, then the
- * open-ended marks. `sword` is diagonal and `sword2` vertical precisely so a
- * player can mark two different swords apart.
+ * open-ended marks. `sword` and `sword2` are drawn with different guards and
+ * pommels precisely so a player can mark two different swords apart.
  *
  * Lives here rather than in `lib/` because it is typed by the icon set, and
  * `lib/` stays free of framework imports so it loads in plain-Node vitest.
