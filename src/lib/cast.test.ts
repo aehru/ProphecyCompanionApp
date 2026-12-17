@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { castPools, choiceOptions, effectDrafts, resolvedDuration } from './cast';
+import { castPools, choiceOptions, effectDrafts, resolvedDuration, splitCost } from './cast';
 
 describe('resolvedDuration', () => {
   it('resolves a NR formula once the NR is known', () => {
@@ -41,6 +41,39 @@ describe('castPools', () => {
     expect(castPools({ reserveMagiqueMax: 4 }, {}, [], 'sphereOmbre').map((p) => p.key)).toEqual([
       'reserve',
     ]);
+  });
+});
+
+describe('splitCost', () => {
+  const pools = [
+    { key: 'sphere:sphereFeu', label: 'Feu', available: 3 },
+    { key: 'reserve', label: 'Réserve', available: 0 },
+    { key: 'object:3', label: 'Gemme', available: 4 },
+  ];
+
+  it('takes from the picked pools in pick order, each up to what it holds', () => {
+    expect(splitCost(pools, ['object:3', 'sphere:sphereFeu'], 5)).toEqual({
+      parts: [
+        { pool: 'object:3', label: 'Gemme', amount: 4 },
+        { pool: 'sphere:sphereFeu', label: 'Feu', amount: 1 },
+      ],
+      missing: 0,
+    });
+  });
+
+  it('stops once paid, and skips a dry pool', () => {
+    expect(splitCost(pools, ['reserve', 'sphere:sphereFeu', 'object:3'], 2)).toEqual({
+      parts: [{ pool: 'sphere:sphereFeu', label: 'Feu', amount: 2 }],
+      missing: 0,
+    });
+  });
+
+  it('reports what no picked pool could cover', () => {
+    expect(splitCost(pools, ['sphere:sphereFeu'], 5)).toEqual({
+      parts: [{ pool: 'sphere:sphereFeu', label: 'Feu', amount: 3 }],
+      missing: 2,
+    });
+    expect(splitCost(pools, [], 5)).toEqual({ parts: [], missing: 5 });
   });
 });
 

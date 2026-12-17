@@ -36,8 +36,9 @@ export type CastPool = { key: string; label: string; available: number };
  * then each reserve object. A pool with no maximum is not one the character
  * has, so it is left out; an EMPTY pool stays — the player sees it is dry.
  *
- * Which one pays is the player's call, every time: the rulebook question
- * (ROADMAP « which pool the coût comes from ») is not settled by the app.
+ * Which ones pay is the player's call, every time — several may share the coût
+ * ({@link splitCost}): the rulebook question (ROADMAP « which pool the coût
+ * comes from ») is not settled by the app.
  */
 export function castPools(
   sheet: Record<string, number>,
@@ -62,6 +63,34 @@ export function castPools(
     }
   }
   return pools;
+}
+
+/** One pool's share of a coût: what the writer takes from it. */
+export type CostPart = { pool: string; label: string; amount: number };
+
+/**
+ * Split a coût over the pools the player picked, IN THE ORDER they picked them:
+ * each pays what it holds, up to what is still owed. A dry pool pays nothing and
+ * is left out of `parts`. What no picked pool could cover comes back as
+ * `missing` — shown as a warning, never blocking the cast: whether a mage may
+ * overspend is the table's call, and a shortfall is simply not taken.
+ */
+export function splitCost(
+  pools: readonly CastPool[],
+  picked: readonly string[],
+  cost: number,
+): { parts: CostPart[]; missing: number } {
+  const parts: CostPart[] = [];
+  let owed = Math.max(0, cost);
+  for (const key of picked) {
+    const pool = pools.find((p) => p.key === key);
+    if (!pool || owed === 0) continue;
+    const amount = Math.min(owed, Math.max(0, pool.available));
+    if (amount === 0) continue;
+    parts.push({ pool: key, label: pool.label, amount });
+    owed -= amount;
+  }
+  return { parts, missing: owed };
 }
 
 /**

@@ -48,7 +48,7 @@ describe('castSpell', () => {
 
     await castSpell(c.id, sp.id, {
       nr: 2,
-      pay: { pool: 'sphere:sphereFeu', amount: 5 },
+      pay: [{ pool: 'sphere:sphereFeu', amount: 5 }],
       effects: [{ label: 'Souffle ardent', durationUnit: 'round', durationRemaining: 3 }],
     });
 
@@ -64,11 +64,42 @@ describe('castSpell', () => {
     const gem = await createMagicReserve(c.id, { nom: 'Gemme', max: 3, current: 2 });
     const sp = await createSpell(c.id, { name: 'Souffle ardent' });
 
-    await castSpell(c.id, sp.id, { nr: null, pay: { pool: `object:${gem.id}`, amount: 5 } });
+    await castSpell(c.id, sp.id, { nr: null, pay: [{ pool: `object:${gem.id}`, amount: 5 }] });
 
     const [row] = await harness.db.select().from(magicReserves).where(eq(magicReserves.id, gem.id));
     expect(row.current).toBe(0);
     expect(await allEffects()).toEqual([]);
+  });
+
+  it('pays a split coût from every part, or from none if one part fails', async () => {
+    const c = await createCharacter({ nom: 'Aelis' });
+    await ensureActualState(c.id);
+    await updateActualState(c.id, { sphereFeuCurrent: 3, reserveMagiqueCurrent: 9 });
+    const gem = await createMagicReserve(c.id, { nom: 'Gemme', max: 3, current: 2 });
+    const sp = await createSpell(c.id, { name: 'Souffle ardent' });
+
+    await castSpell(c.id, sp.id, {
+      nr: 1,
+      pay: [
+        { pool: 'sphere:sphereFeu', amount: 3 },
+        { pool: `object:${gem.id}`, amount: 2 },
+      ],
+    });
+    const [state] = await harness.db.select().from(actualState).where(eq(actualState.characterId, c.id));
+    const [row] = await harness.db.select().from(magicReserves).where(eq(magicReserves.id, gem.id));
+    expect([state.sphereFeuCurrent, row.current, state.reserveMagiqueCurrent]).toEqual([0, 0, 9]);
+
+    await expect(
+      castSpell(c.id, sp.id, {
+        nr: 1,
+        pay: [
+          { pool: 'reserve', amount: 4 },
+          { pool: 'object:9999', amount: 1 },
+        ],
+      }),
+    ).rejects.toThrow();
+    const [after] = await harness.db.select().from(actualState).where(eq(actualState.characterId, c.id));
+    expect(after.reserveMagiqueCurrent).toBe(9);
   });
 
   it('writes nothing when the pool is unknown', async () => {
@@ -80,7 +111,7 @@ describe('castSpell', () => {
       castSpell(c.id, sp.id, {
         nr: 1,
         // A real actual_state column, but not a sphère: refused all the same.
-        pay: { pool: 'sphere:maitrise', amount: 1 },
+        pay: [{ pool: 'sphere:maitrise', amount: 1 }],
         effects: [{ label: 'x', durationUnit: 'round', durationRemaining: 1 }],
       }),
     ).rejects.toThrow();

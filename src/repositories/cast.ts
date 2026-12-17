@@ -21,8 +21,8 @@ export type CastEffect = {
 
 /**
  * Take `amount` from one pool (see lib/cast `CastPool.key`), never below 0: the
- * dialog already shows a dry pool, and a negative réserve is not a state the
- * sheet can display.
+ * dialog splits the coût so no part exceeds its pool (lib/cast `splitCost`), and
+ * a negative réserve is not a state the sheet can display.
  */
 async function spend(characterId: number, pool: string, amount: number, x: Executor) {
   if (pool.startsWith('object:')) {
@@ -62,10 +62,13 @@ async function spend(characterId: number, pool: string, amount: number, x: Execu
 export async function castSpell(
   characterId: number,
   spellId: number,
-  opts: { nr: number | null; pay?: { pool: string; amount: number }; effects?: CastEffect[] },
+  opts: { nr: number | null; pay?: { pool: string; amount: number }[]; effects?: CastEffect[] },
 ) {
   await transaction(async (tx) => {
-    if (opts.pay && opts.pay.amount > 0) await spend(characterId, opts.pay.pool, opts.pay.amount, tx);
+    // A coût split over several pools is still one payment: all parts or none.
+    for (const part of opts.pay ?? []) {
+      if (part.amount > 0) await spend(characterId, part.pool, part.amount, tx);
+    }
     for (const e of opts.effects ?? []) await createEffect(characterId, { spellId, nr: opts.nr, ...e }, tx);
   });
   logWrite('spells', 'update', { characterId, spellId, phase: 'cast' });
