@@ -19,6 +19,12 @@ import { skillsQuery } from '@/repositories/skills';
 // source spell's `modifiers`. Each dialog keeps only its own half — the roll
 // and the pools for a cast, the charge for a trigger.
 
+/**
+ * A leading checkbox's label, kept by the box: Paper right-aligns it. Shared by
+ * every box of the cast and trigger dialogs so they line up.
+ */
+export const leadingLabel = { textAlign: 'left' } as const;
+
 /** Why « Créer l'effet » is off when the dialog has no reason of its own. */
 const NO_DURATION = 'Durée non calculable : crée l’effet à la main si besoin.';
 type Drafts = ReturnType<typeof useEffectDrafts>;
@@ -136,7 +142,7 @@ export function CreateEffectSection({
         disabled={disabled || duration == null}
         onPress={onToggle}
         style={styles.checkbox}
-        labelStyle={styles.checkboxLabel}
+        labelStyle={leadingLabel}
       />
       {why ? (
         <Text style={[styles.hint, muted]}>{why}</Text>
@@ -212,8 +218,6 @@ function DraftList({ characterId, drafts: { drafts, picks, pick } }: { character
 
 const styles = StyleSheet.create({
   checkbox: { paddingHorizontal: 0 },
-  // Paper right-aligns a leading checkbox's label; the label belongs by the box.
-  checkboxLabel: { textAlign: 'left' },
   hint: { fontSize: 12, paddingLeft: 8 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   detailText: { fontSize: 13 },
