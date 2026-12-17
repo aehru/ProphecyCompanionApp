@@ -3,13 +3,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   currentRoller,
   dismissRoller,
+  forgetRoll,
+  lastRollTotal,
   openRoller,
+  rememberRoll,
   resetRoller,
   setRollerSides,
   subscribeRoller,
 } from './dice-roller';
 
 beforeEach(() => resetRoller());
+
+describe('remembered rolls', () => {
+  it('keeps the latest total per source until it is used', () => {
+    expect(lastRollTotal('spell:1')).toBeNull();
+    rememberRoll('spell:1', 18);
+    rememberRoll('spell:1', 24);
+    rememberRoll('spell:2', 9);
+    expect(lastRollTotal('spell:1')).toBe(24);
+    forgetRoll('spell:1');
+    expect(lastRollTotal('spell:1')).toBeNull();
+    expect(lastRollTotal('spell:2')).toBe(9);
+  });
+});
 
 describe('the dice roller store', () => {
   it('starts closed and opens contextless from a header button', () => {

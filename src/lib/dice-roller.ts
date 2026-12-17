@@ -14,10 +14,11 @@ import type { RollContext } from '@/lib/roll';
  * no tree position, so it works from a portal, a dialog, or a non-component
  * module alike.
  *
- * What is kept between opens: the die size only. There is no roll history — the
- * dialog is mounted only WHILE open ({@link DiceRollerHost}), so its state is
- * recreated on every open. The size is not persisted either: an app restart is
- * back to D10, Prophecy's usual die.
+ * What is kept between opens: the die size, and the last total of each roll that
+ * names a `source` — so « Lancer le sort » can start from the cast just rolled.
+ * Nothing else: the dialog is mounted only WHILE open ({@link DiceRollerHost}),
+ * so its state is recreated on every open. Neither is persisted: an app restart
+ * is back to D10, Prophecy's usual die, and to no remembered roll.
  */
 
 /** Prophecy's die. The picker can move off it for a session, never past a restart. */
@@ -35,6 +36,7 @@ export type RollerRequest = {
 let request: RollerRequest | null = null;
 let sides = DEFAULT_SIDES;
 const subscribers = new Set<() => void>();
+const lastTotals = new Map<string, number>();
 
 function emit() {
   for (const notify of subscribers) notify();
@@ -77,9 +79,25 @@ export function dismissRoller() {
   emit();
 }
 
-/** Test-only: close the roller and forget the picked die. */
+/** Record a resolved roll's total under its context's `source`; the latest wins. */
+export function rememberRoll(source: string, total: number) {
+  lastTotals.set(source, total);
+}
+
+/** The last total rolled for `source` this session, or null. */
+export function lastRollTotal(source: string): number | null {
+  return lastTotals.get(source) ?? null;
+}
+
+/** Drop a remembered total once it has been used, so it is not offered twice. */
+export function forgetRoll(source: string) {
+  lastTotals.delete(source);
+}
+
+/** Test-only: close the roller and forget the picked die and every remembered roll. */
 export function resetRoller() {
   request = null;
   sides = DEFAULT_SIDES;
+  lastTotals.clear();
   emit();
 }

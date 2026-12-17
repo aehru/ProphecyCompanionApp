@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from 'react-native-paper';
 
 import RollContextBody from '@/components/roll-context-body';
@@ -7,6 +7,7 @@ import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
 import TipCard from '@/components/ui/tip-card';
 import { rollDice, rollDie, rollTendances, type TendanceRoll } from '@/lib/dice';
+import { rememberRoll } from '@/lib/dice-roller';
 import {
   DEFAULT_DICE,
   DEFAULT_DIFFICULTY,
@@ -186,6 +187,13 @@ export default function DiceRollerDialog({
     context && state.roll != null && difficulty.trim() !== ''
       ? resolveRoll(state.roll, context, Number(difficulty), state.confirms)
       : null;
+  // A roll that names its owner is remembered, so the screen that consumes it
+  // (« Lancer le sort ») can start from this total instead of asking for it.
+  const source = context?.source;
+  const total = result?.total;
+  useEffect(() => {
+    if (source && total != null) rememberRoll(source, total);
+  }, [source, total]);
 
   return (
     <DsDialog
