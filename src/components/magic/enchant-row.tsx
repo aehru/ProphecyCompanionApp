@@ -1,14 +1,16 @@
 // One enchant row: name/target summary (tap → full editor), a current/max charge
 // stepper (editing-gated, mirrors ResourcesSection's Chance/Maîtrise controls),
-// and — only when `sourceSpellId` still resolves to a real spell — a toggle that
+// a « Déclencher » button outside edit mode (TriggerEnchantDialog), and — only
+// when `sourceSpellId` still resolves to a real spell — a toggle that
 // expands the same read-only SpellDetail used by SpellCard, inline rather than
 // as a popup/modal.
 
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Icon, IconButton, Text } from 'react-native-paper';
+import { Button, Icon, IconButton, Text } from 'react-native-paper';
 
 import EnchantScoreSummary from '@/components/magic/enchant-score-summary';
+import TriggerEnchantDialog from '@/components/magic/trigger-enchant-dialog';
 import SpellDetail from '@/components/spell-detail';
 import { dsIcon } from '@/components/ui/icon';
 import type { Armor, Enchant, Item, Shield, Spell, Weapon } from '@/db/schema';
@@ -34,6 +36,7 @@ export default function EnchantRow({
 }) {
   const theme = useProphecyTheme();
   const [showSpell, setShowSpell] = useState(false);
+  const [triggering, setTriggering] = useState(false);
   const linkedSpell = e.sourceSpellId != null ? spells.find((s) => s.id === e.sourceSpellId) : undefined;
   const setUses = (n: number) =>
     detachWrite('enchants', updateEnchant(e.id, { usesCurrent: n }), { enchantId: e.id });
@@ -93,10 +96,17 @@ export default function EnchantRow({
             disabled={e.usesCurrent >= e.usesMax}
             onPress={() => setUses(Math.min(e.usesMax, e.usesCurrent + 1))}
           />
-        ) : null}
+        ) : (
+          <Button compact mode="outlined" icon={dsIcon('rune')} onPress={() => setTriggering(true)}>
+            Déclencher
+          </Button>
+        )}
       </View>
 
       {showSpell && linkedSpell ? <SpellDetail spell={linkedSpell} /> : null}
+      {triggering ? (
+        <TriggerEnchantDialog enchant={e} spell={linkedSpell} onDismiss={() => setTriggering(false)} />
+      ) : null}
     </View>
   );
 }

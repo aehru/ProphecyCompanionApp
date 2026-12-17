@@ -58,6 +58,7 @@ export const SYNC_COLUMNS = [
   'durationUnit',
   'targets',
   'tags',
+  'modifiers',
 ] as const;
 
 export type SyncColumn = (typeof SYNC_COLUMNS)[number];
@@ -90,6 +91,7 @@ const CATALOG_DEFAULTS: Record<SyncColumn, SyncValue> = {
   durationUnit: 'round',
   targets: '',
   tags: [],
+  modifiers: '',
 };
 
 /** One differing column, as the preview screen prints it. */

@@ -127,6 +127,13 @@ export default function CharacterLayout() {
         }}
       />
       <Stack.Screen
+        name="effects"
+        options={{
+          presentation: 'modal',
+          title: 'Effets actifs',
+        }}
+      />
+      <Stack.Screen
         name="xp"
         options={{
           presentation: 'modal',

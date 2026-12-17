@@ -214,6 +214,22 @@ describe('toSharedCharacter', () => {
     expect(shared.effects[0]).toMatchObject({ label: '', target: 'force', value: 1 });
   });
 
+  it('keeps magic off the wire: a cast or an enchant shares its value, not its name', () => {
+    const shared = toSharedCharacter(makeCharacter(), makeState(), [], [
+      makeEffect({ label: 'Bénédiction', target: 'all', value: 1, spellId: 7, nr: 2, durationTotal: 3 }),
+      makeEffect({ label: 'Cache-cache', target: 'discretion', value: 5, enchantId: 2, durationTotal: 2 }),
+      // A cast that only lasts carries nothing once its name is blanked.
+      makeEffect({ label: 'Souffle ardent', value: 0, spellId: 8, durationRemaining: 3 }),
+    ]);
+    expect(shared.effects.map((e) => e.label)).toEqual(['', '']);
+    expect(shared.effects[1]).toMatchObject({ target: 'discretion', value: 5 });
+    for (const e of shared.effects) {
+      expect(Object.keys(e).sort()).toEqual(
+        ['durationRemaining', 'durationUnit', 'label', 'target', 'value'],
+      );
+    }
+  });
+
   it('shares only active (non-expired) effects, full detail', () => {
     const shared = toSharedCharacter(makeCharacter(), makeState(), [], [
       makeEffect({ label: 'Bénédiction', target: 'coordination', value: 2, durationRemaining: 3 }),

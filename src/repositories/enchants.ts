@@ -2,6 +2,7 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 
 import { db, transaction, type Executor } from '@/db/client';
 import { type EnchantTarget, enchants, type NewEnchant, type Spell, spells } from '@/db/schema';
+import { detachEffects } from '@/repositories/effects';
 import { logWrite } from '@/repositories/log';
 
 /** Live query for every enchant a character owns, across all targets. */
@@ -102,6 +103,7 @@ async function pruneUnknownSpell(spellId: number, exceptEnchantId: number | unde
         : and(eq(enchants.sourceSpellId, spellId), ne(enchants.id, exceptEnchantId)),
     );
   if (refs.length > 0) return;
+  await detachEffects('spellId', spellId, x);
   await x.delete(spells).where(eq(spells.id, spellId));
   logWrite('spells', 'delete', { spellId, reason: 'orphan' });
 }
@@ -112,6 +114,7 @@ export async function deleteEnchant(id: number) {
       .select({ sourceSpellId: enchants.sourceSpellId })
       .from(enchants)
       .where(eq(enchants.id, id));
+    await detachEffects('enchantId', id, tx);
     await tx.delete(enchants).where(eq(enchants.id, id));
     if (before?.sourceSpellId != null) await pruneUnknownSpell(before.sourceSpellId, undefined, tx);
   });
@@ -135,7 +138,11 @@ export async function deleteEnchantsFor(
   x: Executor = db,
 ) {
   const bound = and(eq(enchants.targetType, targetType), eq(enchants.targetId, targetId));
-  const doomed = await x.select({ sourceSpellId: enchants.sourceSpellId }).from(enchants).where(bound);
+  const doomed = await x
+    .select({ id: enchants.id, sourceSpellId: enchants.sourceSpellId })
+    .from(enchants)
+    .where(bound);
+  await detachEffects('enchantId', doomed.map((d) => d.id), x);
   await x.delete(enchants).where(bound);
   logWrite('enchants', 'delete', { kind: targetType, id: targetId, reason: 'cascade' });
   // Same reasoning as `deleteEnchant`: a source nobody knows and nobody points

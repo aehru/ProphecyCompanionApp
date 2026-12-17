@@ -50,6 +50,9 @@ export async function deleteItem(id: number) {
   // cascade through, so it has to share the row's transaction.
   await transaction(async (tx) => {
     await deleteEnchantsFor('item', id, tx);
+    // The schema says cascade, but drizzle's ADD COLUMN dropped it (0044): the
+    // derived bonus row would otherwise block the delete on its FK.
+    await tx.delete(effects).where(eq(effects.itemId, id));
     await tx.delete(items).where(eq(items.id, id));
   });
   logWrite('items', 'delete', { itemId: id });

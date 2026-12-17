@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, like, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, like, sql } from 'drizzle-orm';
 
 import { db, transaction, type Executor } from '@/db/client';
 import { effects, type NewEffect } from '@/db/schema';
@@ -19,18 +19,38 @@ export function effectQuery(id: number) {
   return db.select().from(effects).where(eq(effects.id, id));
 }
 
+/**
+ * At most one source link per row: an effect comes from an item, a spell, an
+ * enchant, or nowhere. Only the patch is checked — every writer sets a source
+ * once, at creation, and nothing re-points it.
+ */
+function assertOneSource(data: Partial<NewEffect>) {
+  const sources = [data.itemId, data.spellId, data.enchantId].filter((v) => v != null);
+  if (sources.length > 1) throw new Error('An effect has at most one source');
+}
+
 /** Add an effect. New effects start un-expired. */
-export async function createEffect(characterId: number, data: Partial<NewEffect> = {}) {
-  const [row] = await db
+export async function createEffect(characterId: number, data: Partial<NewEffect> = {}, x: Executor = db) {
+  assertOneSource(data);
+  const [row] = await x
     .insert(effects)
-    .values({ characterId, expired: false, ...data })
+    // The duration it starts with is its total, unless the caller says otherwise.
+    .values({ characterId, expired: false, durationTotal: data.durationRemaining, ...data })
     .returning();
   logWrite('effects', 'insert', { characterId, effectId: row?.id });
   return row;
 }
 
 export async function updateEffect(id: number, data: Partial<NewEffect>) {
-  await db.update(effects).set(data).where(eq(effects.id, id));
+  assertOneSource(data);
+  // A renew past the old total grows it; a label edit (the dialog always
+  // resends the duration) or a manual shortening leaves it, so « 2 / 3 » stays
+  // true. The tick never comes through here.
+  const total =
+    data.durationRemaining != null && data.durationTotal === undefined
+      ? { durationTotal: sql<number>`max(coalesce(${effects.durationTotal}, 0), ${data.durationRemaining})` }
+      : {};
+  await db.update(effects).set({ ...data, ...total }).where(eq(effects.id, id));
   logWrite('effects', 'update', { effectId: id }, data);
 }
 
@@ -42,6 +62,23 @@ export async function deleteEffect(id: number) {
 /** Purge the temporary bonuses on a weapon or shield being deleted: no FK reaches them. */
 export async function deleteGearEffects(kind: GearKind, id: number, x: Executor = db) {
   await x.delete(effects).where(like(effects.target, `${kind}:${id}:%`));
+}
+
+/**
+ * Unlink the effects a spell or enchant being deleted produced: they keep
+ * running as manual effects. The schema says `on delete set null`, but drizzle's
+ * SQLite `ADD COLUMN` drops the action (0046), leaving NO ACTION — so without
+ * this the delete itself would fail on a referenced row. Run it in the delete's
+ * transaction.
+ */
+export async function detachEffects(
+  source: 'spellId' | 'enchantId',
+  ids: number | readonly number[],
+  x: Executor = db,
+) {
+  const list = typeof ids === 'number' ? [ids] : ids;
+  if (list.length === 0) return;
+  await x.update(effects).set({ [source]: null }).where(inArray(effects[source], [...list]));
 }
 
 /**
