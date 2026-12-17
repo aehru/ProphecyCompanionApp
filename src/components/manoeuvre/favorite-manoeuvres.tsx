@@ -25,7 +25,7 @@ export default function FavoriteManoeuvres({ characterId }: { characterId: numbe
   const list = catalog.filter((m) => favorites.ids.has(m.id));
 
   return (
-    <SectionCard title="Manœuvres" icon="sword">
+    <SectionCard title="Manœuvres" icon="crossedSwords">
       {list.length === 0 ? (
         <Text style={{ color: theme.colors.onSurfaceVariant }}>
           {"Aucune manœuvre favorite. Marquez d'une étoile celles que vous utilisez."}

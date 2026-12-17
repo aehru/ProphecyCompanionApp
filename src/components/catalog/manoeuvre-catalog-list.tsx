@@ -67,7 +67,7 @@ export default function ManoeuvreCatalogList({ favorites }: { favorites?: Favori
           <FoldSection
             key={g.contexte}
             title={(CONTEXT_LABEL.get(g.contexte) ?? g.contexte).toUpperCase()}
-            icon="sword"
+            icon="crossedSwords"
             count={g.count}
             open={isOpen(g.contexte)}
             onToggle={() => toggle(g.contexte)}>
