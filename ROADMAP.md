@@ -242,7 +242,9 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   effect checkbox for those.
   _Open questions:_ **which pool the coût comes from** — `reserveMagiqueCurrent`,
   the per-sphere current, or a `magic_reserves` row — is a real rules choice, not
-  an implementation detail, and the dialog probably has to ask. And the deferred
+  an implementation detail, so the dialog asks: the player taps one pool or
+  several, the coût is split in tap order (lib/cast `splitCost`), and a shortfall
+  is shown, never blocked, never taken. And the deferred
   `bonus` column (« +5 à Discrétion ») was left out on purpose, so the created
   effect starts from prefilled, editable text rather than a parsed target.
 - [ ] **Authored modifiers — one grammar for every catalogue.** Agreed design;

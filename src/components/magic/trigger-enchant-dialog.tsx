@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Button, Checkbox, Text } from 'react-native-paper';
 
-import { CreateEffectSection, DurationLine, useEffectDrafts } from '@/components/magic/effect-drafts';
+import { CreateEffectSection, DurationLine, leadingLabel, useEffectDrafts } from '@/components/magic/effect-drafts';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
 import type { Enchant, Spell } from '@/db/schema';
@@ -96,6 +96,7 @@ export default function TriggerEnchantDialog({
         disabled={!canCharge}
         onPress={() => setUseCharge((v) => !v)}
         style={styles.checkbox}
+        labelStyle={leadingLabel}
       />
 
       <CreateEffectSection

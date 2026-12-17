@@ -14,20 +14,31 @@ import type { RollContext } from '@/lib/roll';
  * no tree position, so it works from a portal, a dialog, or a non-component
  * module alike.
  *
- * What is kept between opens: the die size only. There is no roll history — the
- * dialog is mounted only WHILE open ({@link DiceRollerHost}), so its state is
- * recreated on every open. The size is not persisted either: an app restart is
- * back to D10, Prophecy's usual die.
+ * What is kept between opens: the die size, and the last total (and the
+ * difficulté it was read against) of each roll that names a `source` — so
+ * « Lancer le sort » can start from the cast just rolled.
+ * Nothing else: the dialog is mounted only WHILE open ({@link DiceRollerHost}),
+ * so its state is recreated on every open. Neither is persisted: an app restart
+ * is back to D10, Prophecy's usual die, and to no remembered roll.
  */
 
 /** Prophecy's die. The picker can move off it for a session, never past a restart. */
 const DEFAULT_SIDES = 10;
+
+/**
+ * What the roll leads to once it has a result — « Lancer le sort » from a spell
+ * card. A callback rather than a route: the next dialog belongs to the screen
+ * that opened the roller, and only that screen knows how to open it.
+ */
+export type RollerNext = { label: string; run: () => void };
 
 /** An open roller: the context it was opened against, and the current die size. */
 export type RollerRequest = {
   /** What is being tested, or null for the free-form roller (the header button). */
   context: RollContext | null;
   sides: number;
+  /** Offered once the roll resolves; gone with the roller. */
+  next?: RollerNext;
 };
 
 // Reference-stable between changes: the host feeds this straight to
@@ -35,6 +46,10 @@ export type RollerRequest = {
 let request: RollerRequest | null = null;
 let sides = DEFAULT_SIDES;
 const subscribers = new Set<() => void>();
+/** A resolved roll as a later screen picks it up. */
+export type RememberedRoll = { total: number; difficulty: number };
+
+const lastRolls = new Map<string, RememberedRoll>();
 
 function emit() {
   for (const notify of subscribers) notify();
@@ -58,9 +73,10 @@ export function currentRoller(): RollerRequest | null {
  * With a `context`, the roller opens against it and rolls a D10 immediately —
  * a tap on a value is a request to roll, not to fill a form. The context is not
  * kept: reopening from a header is always contextless, unlike the die size.
+ * Neither is `next`.
  */
-export function openRoller(context?: RollContext) {
-  request = { context: context ?? null, sides };
+export function openRoller(context?: RollContext, next?: RollerNext) {
+  request = { context: context ?? null, sides, next };
   emit();
 }
 
@@ -77,9 +93,29 @@ export function dismissRoller() {
   emit();
 }
 
-/** Test-only: close the roller and forget the picked die. */
+/**
+ * Record a resolved roll under its context's `source`; the latest wins. The
+ * difficulté rides along because the player (or the GM) may have changed it in
+ * the roller, and re-reading the total against another one changes the NR.
+ */
+export function rememberRoll(source: string, roll: RememberedRoll) {
+  lastRolls.set(source, roll);
+}
+
+/** The last roll made for `source` this session, or null. */
+export function lastRoll(source: string): RememberedRoll | null {
+  return lastRolls.get(source) ?? null;
+}
+
+/** Drop a remembered roll once its screen has closed, so it is never offered stale. */
+export function forgetRoll(source: string) {
+  lastRolls.delete(source);
+}
+
+/** Test-only: close the roller and forget the picked die and every remembered roll. */
 export function resetRoller() {
   request = null;
   sides = DEFAULT_SIDES;
+  lastRolls.clear();
   emit();
 }

@@ -19,6 +19,12 @@ import { skillsQuery } from '@/repositories/skills';
 // source spell's `modifiers`. Each dialog keeps only its own half — the roll
 // and the pools for a cast, the charge for a trigger.
 
+/**
+ * A leading checkbox's label, kept by the box: Paper right-aligns it. Shared by
+ * every box of the cast and trigger dialogs so they line up.
+ */
+export const leadingLabel = { textAlign: 'left' } as const;
+
 /** Why « Créer l'effet » is off when the dialog has no reason of its own. */
 const NO_DURATION = 'Durée non calculable : crée l’effet à la main si besoin.';
 type Drafts = ReturnType<typeof useEffectDrafts>;
@@ -60,7 +66,18 @@ export function useEffectDrafts(
   };
 }
 
-/** « Durée : 1 + NR → 3 tours » — the formula, then what it came to. */
+/** One « label … value » row of a dialog's details block (Durée, Cibles). */
+export function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  const theme = useProphecyTheme();
+  return (
+    <View style={styles.detailRow}>
+      <Text style={[styles.detailText, { color: theme.colors.onSurfaceVariant }]}>{label}</Text>
+      <Text style={[styles.detailText, styles.detailValue]}>{children}</Text>
+    </View>
+  );
+}
+
+/** « Durée   1 + NR → 3 tours » — the formula, then what it came to. */
 export function DurationLine({
   raw,
   duration,
@@ -73,10 +90,17 @@ export function DurationLine({
   const formula = (raw ?? '').trim();
   if (formula === '') return null;
   return (
-    <Text>
-      Durée : {formula}
-      {duration != null ? ` → ${duration} ${timeUnitLabel(unit, duration)}` : ''}
-    </Text>
+    <DetailRow label="Durée">
+      {formula}
+      {duration != null ? (
+        <>
+          {' → '}
+          <Text style={styles.bold}>
+            {duration} {timeUnitLabel(unit, duration)}
+          </Text>
+        </>
+      ) : null}
+    </DetailRow>
   );
 }
 
@@ -118,17 +142,25 @@ export function CreateEffectSection({
         disabled={disabled || duration == null}
         onPress={onToggle}
         style={styles.checkbox}
+        labelStyle={leadingLabel}
       />
       {why ? (
         <Text style={[styles.hint, muted]}>{why}</Text>
       ) : checked && duration != null ? (
-        <>
-          <Text style={[styles.hint, muted]}>
-            {label} · {duration} {timeUnitLabel(unit, duration)}
-            {drafts.drafts.length === 0 ? ' · sans modificateur, à ajouter dans Effets actifs' : ''}
-          </Text>
-          <DraftList characterId={characterId} drafts={drafts} />
-        </>
+        // The effect as it will appear in Effets actifs: name, then what it lasts.
+        <View style={[styles.preview, { backgroundColor: theme.prophecy.surfaceContainerHigh }]}>
+          <View style={styles.previewTitle}>
+            <Text style={[styles.bold, styles.flex]}>{label}</Text>
+            <Text style={[styles.small, muted]}>
+              {duration} {timeUnitLabel(unit, duration)}
+            </Text>
+          </View>
+          {drafts.drafts.length === 0 ? (
+            <Text style={[styles.small, muted]}>Sans modificateur · à ajouter dans Effets actifs</Text>
+          ) : (
+            <DraftList characterId={characterId} drafts={drafts} />
+          )}
+        </View>
       ) : null}
     </View>
   );
@@ -187,7 +219,15 @@ function DraftList({ characterId, drafts: { drafts, picks, pick } }: { character
 const styles = StyleSheet.create({
   checkbox: { paddingHorizontal: 0 },
   hint: { fontSize: 12, paddingLeft: 8 },
-  list: { gap: 4, paddingLeft: 8 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  detailText: { fontSize: 13 },
+  detailValue: { flexShrink: 1, textAlign: 'right' },
+  bold: { fontWeight: '700' },
+  flex: { flex: 1 },
+  small: { fontSize: 12 },
+  preview: { marginLeft: 36, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, gap: 4 },
+  previewTitle: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  list: { gap: 4 },
   line: { fontSize: 13 },
   choice: { gap: 4 },
 });

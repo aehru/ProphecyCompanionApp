@@ -118,8 +118,11 @@ export function weaponRollContext(
  * The **Sphère de l'Ombre moves the fluctuation to the Fatalité**; every other
  * sphere answers to the Dragon.
  */
+/** The `RollContext.source` of a spell's cast roll, read back by « Lancer le sort ». */
+export const spellRollSource = (spellId: number) => `spell:${spellId}`;
+
 export function spellRollContext(
-  spell: { name: string; discipline: string; sphere: string; difficulty?: number | null },
+  spell: { id?: number; name: string; discipline: string; sphere: string; difficulty?: number | null },
   total: SpellTotal,
 ): RollContext {
   const name = spell.name.trim();
@@ -141,6 +144,7 @@ export function spellRollContext(
     // A spell that never got its difficulté filled in would otherwise open the
     // roller at 0, which every roll clears — fall back to the usual default.
     difficulty: difficulty > 0 ? difficulty : DEFAULT_DIFFICULTY,
+    ...(spell.id != null && { source: spellRollSource(spell.id) }),
   };
 }
 
