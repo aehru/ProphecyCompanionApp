@@ -4,7 +4,7 @@ import {
   currentRoller,
   dismissRoller,
   forgetRoll,
-  lastRollTotal,
+  lastRoll,
   openRoller,
   rememberRoll,
   resetRoller,
@@ -16,14 +16,14 @@ beforeEach(() => resetRoller());
 
 describe('remembered rolls', () => {
   it('keeps the latest total per source until it is used', () => {
-    expect(lastRollTotal('spell:1')).toBeNull();
-    rememberRoll('spell:1', 18);
-    rememberRoll('spell:1', 24);
-    rememberRoll('spell:2', 9);
-    expect(lastRollTotal('spell:1')).toBe(24);
+    expect(lastRoll('spell:1')).toBeNull();
+    rememberRoll('spell:1', { total: 18, difficulty: 15 });
+    rememberRoll('spell:1', { total: 24, difficulty: 20 });
+    rememberRoll('spell:2', { total: 9, difficulty: 15 });
+    expect(lastRoll('spell:1')).toEqual({ total: 24, difficulty: 20 });
     forgetRoll('spell:1');
-    expect(lastRollTotal('spell:1')).toBeNull();
-    expect(lastRollTotal('spell:2')).toBe(9);
+    expect(lastRoll('spell:1')).toBeNull();
+    expect(lastRoll('spell:2')).toEqual({ total: 9, difficulty: 15 });
   });
 });
 
@@ -41,6 +41,17 @@ describe('the dice roller store', () => {
     // Reopening from a header is always contextless — unlike the die size.
     openRoller();
     expect(currentRoller()?.context).toBeNull();
+  });
+
+  it('carries a next step with the roller it was opened with, and drops it on close', () => {
+    const next = { label: 'Lancer le sort', run: vi.fn() };
+    openRoller({ label: 'Souffle ardent', parts: [], confirm: 3 }, next);
+    expect(currentRoller()?.next).toBe(next);
+    openRoller();
+    expect(currentRoller()?.next).toBeUndefined();
+    openRoller(undefined, next);
+    dismissRoller();
+    expect(currentRoller()).toBeNull();
   });
 
   it('keeps the picked die across opens, and resets with the store', () => {

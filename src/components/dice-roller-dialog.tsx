@@ -7,7 +7,7 @@ import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
 import TipCard from '@/components/ui/tip-card';
 import { rollDice, rollDie, rollTendances, type TendanceRoll } from '@/lib/dice';
-import { rememberRoll } from '@/lib/dice-roller';
+import { rememberRoll, type RollerNext } from '@/lib/dice-roller';
 import {
   DEFAULT_DICE,
   DEFAULT_DIFFICULTY,
@@ -91,6 +91,7 @@ export default function DiceRollerDialog({
   context,
   onSidesChange,
   onDismiss,
+  next,
 }: {
   sides: number;
   /** What the roll is made against, or null for the free-form roller. */
@@ -98,6 +99,8 @@ export default function DiceRollerDialog({
   /** Lifted so the picked die survives closing and reopening the dialog. */
   onSidesChange: (sides: number) => void;
   onDismiss: () => void;
+  /** Offered under the result — closing the roller, then running it. */
+  next?: RollerNext;
 }) {
   const [count, setCount] = useState('1');
   const [difficulty, setDifficulty] = useState(String(context?.difficulty ?? DEFAULT_DIFFICULTY));
@@ -191,9 +194,12 @@ export default function DiceRollerDialog({
   // (« Lancer le sort ») can start from this total instead of asking for it.
   const source = context?.source;
   const total = result?.total;
+  const readAgainst = result?.difficulty;
   useEffect(() => {
-    if (source && total != null) rememberRoll(source, total);
-  }, [source, total]);
+    if (source && total != null && readAgainst != null) {
+      rememberRoll(source, { total, difficulty: readAgainst });
+    }
+  }, [source, total, readAgainst]);
 
   return (
     <DsDialog
@@ -229,7 +235,22 @@ export default function DiceRollerDialog({
           onConfirm={confirm}
           result={result}
         />
-      ) : (
+      ) : null}
+      {next && result ? (
+        // Outlined: « Lancer » stays the dialog's one filled button.
+        <Button
+          mode="outlined"
+          icon={dsIcon('magic')}
+          onPress={() => {
+            // The total is already remembered (the effect above ran on the
+            // result's render), so the next dialog opens on it.
+            onDismiss();
+            next.run();
+          }}>
+          {next.label} · {result.total}
+        </Button>
+      ) : null}
+      {context ? null : (
         <RollFreeformBody
           count={count}
           onCount={setCountSafe}

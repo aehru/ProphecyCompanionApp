@@ -127,7 +127,13 @@ export default function SpellBook({
         spell={s}
         total={total}
         caracValue={caracValue}
-        onRoll={() => openRoller(spellRollContext(s, total))}
+        onRoll={() =>
+          openRoller(
+            spellRollContext(s, total),
+            // The roller remembers the total, so the cast dialog opens on it.
+            total ? { label: 'Lancer le sort', run: () => setCasting(s) } : undefined,
+          )
+        }
         onCast={total ? () => setCasting(s) : undefined}
       />
     );
