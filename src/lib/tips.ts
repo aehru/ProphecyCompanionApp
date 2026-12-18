@@ -14,7 +14,10 @@ export type TipScreen =
   | 'roller'
   | 'catalog'
   | 'manoeuvres'
-  | 'enchant';
+  | 'enchant'
+  | 'effects'
+  | 'cast'
+  | 'trigger';
 
 export type Tip = { id: string; screen: TipScreen; title: string; body: string };
 
@@ -102,6 +105,42 @@ export const TIPS: readonly Tip[] = [
     screen: 'enchant',
     title: 'Sort enchanté',
     body: 'Tout le catalogue est proposé : l’enchanteur n’est pas forcément vous. Le sort est noté sur l’objet sans rejoindre votre grimoire.',
+  },
+  {
+    id: 'effects-sources',
+    screen: 'effects',
+    title: 'Rangés par origine',
+    body: 'Chaque effet est rangé selon son origine : sort lancé, enchantement déclenché, objet équipé ou ajouté à la main. « Ce qui modifie tes jets » additionne tout, cible par cible.',
+  },
+  {
+    id: 'effects-time',
+    screen: 'effects',
+    title: 'Le temps passe',
+    body: '« Tour −1 », « Heure −1 »… ne décomptent que les effets de cette unité. Un effet arrivé à 0 rejoint « Expirés », plié en bas de la liste. Touchez un effet pour le modifier.',
+  },
+  {
+    id: 'cast-boxes',
+    screen: 'cast',
+    title: 'Rien n’est automatique',
+    body: 'Le résultat reprend votre dernier jet de dés pour ce sort, s’il y en a un, et reste modifiable. Les deux cases partent décochées : « Déduire » paie le coût, « Créer l’effet » l’ajoute aux Effets actifs.',
+  },
+  {
+    id: 'cast-pools',
+    screen: 'cast',
+    title: 'Plusieurs réserves',
+    body: 'Touchez plusieurs réserves pour partager le coût : la première touchée paie d’abord. S’il manque des points, la fenêtre le signale sans bloquer.',
+  },
+  {
+    id: 'cast-situation',
+    screen: 'cast',
+    title: 'Bonus en situation',
+    body: 'Un bonus marqué ⓘ ne vaut que dans la situation indiquée. Il est créé quand même : à vous de juger quand il s’applique.',
+  },
+  {
+    id: 'trigger-boxes',
+    screen: 'trigger',
+    title: 'Charge et effet',
+    body: 'Cochez la charge à consommer, l’effet à créer, ou les deux. La durée vient du jet de l’enchanteur noté sur l’objet.',
   },
 ];
 
