@@ -5,6 +5,7 @@ import { Button, Checkbox, Text } from 'react-native-paper';
 import { CreateEffectSection, DurationLine, leadingLabel, useEffectDrafts } from '@/components/magic/effect-drafts';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
+import TipCard from '@/components/ui/tip-card';
 import type { Enchant, Spell } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { resolvedDuration } from '@/lib/cast';
@@ -79,6 +80,7 @@ export default function TriggerEnchantDialog({
           Déclencher
         </Button>
       }>
+      <TipCard screen="trigger" />
       {reading ? (
         <Text style={{ color: reading.success ? theme.colors.primary : theme.colors.error }}>
           Jet de l’enchanteur : {reading.score} contre {reading.difficulty} ·{' '}
