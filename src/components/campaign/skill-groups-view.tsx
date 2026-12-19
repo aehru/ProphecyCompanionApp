@@ -84,6 +84,25 @@ export function SkillRows({
   density?: SkillDensity;
   onRoll?: (skill: SkillLineData) => void;
 }) {
+  const theme = useProphecyTheme();
+  // The player's tab splits its rows with hairlines instead of a gap: a long
+  // table scans row by row, and a divider costs no more height than the gap did.
+  if (density === 'comfortable') {
+    return (
+      <View>
+        {g.skills.map((s, i) => (
+          <View
+            key={s.key}
+            style={[
+              styles.dividedRow,
+              i > 0 && { borderTopWidth: 1, borderTopColor: theme.prophecy.borderSoft },
+            ]}>
+            <SkillLine skill={s} color={g.color} density={density} onRoll={onRoll} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: SCALE[density].rowGap }}>
       {g.skills.map((s) => (
@@ -258,6 +277,7 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   skillRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   skillRowSpec: { paddingLeft: 14 },
+  dividedRow: { paddingVertical: 5 },
   skillVals: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   legendCell: { alignItems: 'center' },
   totalBadge: { borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },

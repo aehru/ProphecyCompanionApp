@@ -20,7 +20,8 @@ import { inCardTheme } from '@/theme/prophecyTheme';
  * `SectionHeader` already draws for the spell catalogue's groups, so a folded
  * section looks identical wherever it appears. With `defaultExpanded={false}`
  * the section starts folded: for a block that is occasionally useful but always
- * in the way otherwise. The state is the card's own; a caller that needs to
+ * in the way otherwise. Omit `title` for a card with no header at all — a
+ * pager page whose tab already names it. The state is the card's own; a caller that needs to
  * drive the fold from outside should use `<SectionHeader>` directly.
  */
 export default function SectionCard({
@@ -31,7 +32,7 @@ export default function SectionCard({
   collapsible = false,
   defaultExpanded = true,
 }: {
-  title: string;
+  title?: string;
   helper?: string;
   icon?: IconName;
   collapsible?: boolean;
@@ -49,15 +50,17 @@ export default function SectionCard({
         styles.section,
         { backgroundColor: theme.colors.surface, borderColor: theme.prophecy.border },
       ]}>
-      <SectionHeader
-        title={title}
-        helper={helper}
-        icon={icon}
-        // Both undefined unless collapsible: `onPress` is what turns the header
-        // into a button and puts the chevron there.
-        expanded={collapsible ? expanded : undefined}
-        onPress={collapsible ? () => setExpanded((open) => !open) : undefined}
-      />
+      {title ? (
+        <SectionHeader
+          title={title}
+          helper={helper}
+          icon={icon}
+          // Both undefined unless collapsible: `onPress` is what turns the header
+          // into a button and puts the chevron there.
+          expanded={collapsible ? expanded : undefined}
+          onPress={collapsible ? () => setExpanded((open) => !open) : undefined}
+        />
+      ) : null}
       {!collapsible || expanded ? <ThemeProvider theme={inner}>{children}</ThemeProvider> : null}
     </View>
   );
@@ -95,7 +98,9 @@ export function SectionHeader({
         {title}
       </Text>
       {helper ? (
-        <Text variant="titleSmall" style={[styles.helper, { color: theme.colors.onSurfaceVariant }]}>
+        <Text
+          variant="titleSmall"
+          style={[styles.helper, { color: theme.colors.onSurfaceVariant }]}>
           {helper}
         </Text>
       ) : null}
