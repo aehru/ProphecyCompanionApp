@@ -164,11 +164,21 @@ export function toSharedCharacter(
       })),
     effects: effectRows
       // A gear bonus means nothing without the gear, which stays off the wire.
-      .filter((e) => !e.expired && !isGearTarget(e.target ?? ''))
+      // Nor does a sourced row with no value: its label is blanked below, so a
+      // cast that only lasts would reach the GM as a nameless +0 — and re-push
+      // the projection on every tick for nothing.
+      .filter(
+        (e) =>
+          !e.expired &&
+          !isGearTarget(e.target ?? '') &&
+          !((e.value ?? 0) === 0 && (e.spellId != null || e.enchantId != null)),
+      )
       .map((e) => ({
-        // An item's derived row is labelled with the item's name: inventory,
-        // also off the wire. Its value still counts in the GM's totals.
-        label: e.itemId != null ? '' : (e.label ?? ''),
+        // A sourced row is labelled with its source's name: an item's is
+        // inventory, a cast's or an enchant's is magic — all off the wire. Its
+        // value still counts in the GM's totals; the source link, the NR and
+        // the total duration never cross at all.
+        label: e.itemId != null || e.spellId != null || e.enchantId != null ? '' : (e.label ?? ''),
         target: e.target ?? 'all',
         value: e.value ?? 0,
         durationUnit: e.durationUnit ?? 'round',

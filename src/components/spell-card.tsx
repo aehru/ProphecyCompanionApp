@@ -23,14 +23,14 @@ import { useDebouncedText } from '@/hooks/use-debounced-text';
 import TotalBadge from '@/components/ui/total-badge';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
-import { parseFormula } from '@/lib/formula';
+import { parseFormula, SPELL_VARIABLES } from '@/lib/formula';
 import type { SpellTotal } from '@/lib/spell-total';
 import { detachWrite } from '@/repositories/log';
 import { deleteSpell, updateSpell } from '@/repositories/spells';
 
 /** Validation message for a spell formula field (null = valid or empty). */
 function spellFormulaError(raw: string): string | null {
-  const res = parseFormula(raw, { nr: true, sphere: true, statut: true });
+  const res = parseFormula(raw, SPELL_VARIABLES);
   return res.ok ? null : res.error;
 }
 
@@ -46,6 +46,7 @@ export default function SpellCard({
   caracValue,
   statut,
   onRoll,
+  onCast,
 }: {
   spell: Spell;
   total?: SpellTotal | null;
@@ -55,6 +56,8 @@ export default function SpellCard({
   statut?: number;
   /** Rolls the incantation. Omitted where the card is only a reading. */
   onRoll?: () => void;
+  /** Opens « Lancer le sort ». Omitted where the card is only a reading. */
+  onCast?: () => void;
 }) {
   const router = useRouter();
   return (
@@ -64,6 +67,7 @@ export default function SpellCard({
       caracValue={caracValue}
       statut={statut}
       onRoll={onRoll}
+      onCast={onCast}
       onEdit={() => router.push(`/character/${spell.characterId}/spell/${spell.id}`)}
     />
   );
@@ -75,6 +79,7 @@ function SpellSummary({
   caracValue,
   statut,
   onRoll,
+  onCast,
   onEdit,
 }: {
   spell: Spell;
@@ -82,6 +87,7 @@ function SpellSummary({
   caracValue?: (caracKey: string) => number;
   statut?: number;
   onRoll?: () => void;
+  onCast?: () => void;
   onEdit: () => void;
 }) {
   const theme = useProphecyTheme();
@@ -171,7 +177,14 @@ function SpellSummary({
       </Pressable>
 
       {expanded ? (
-        <SpellDetail spell={s} total={total} caracValue={caracValue} statut={statut} onEdit={onEdit} />
+        <SpellDetail
+          spell={s}
+          total={total}
+          caracValue={caracValue}
+          statut={statut}
+          onEdit={onEdit}
+          onCast={onCast}
+        />
       ) : null}
     </View>
   );

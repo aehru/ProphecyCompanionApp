@@ -8,7 +8,7 @@ import { IconButton, Text } from 'react-native-paper';
 import CharacterForm from '@/components/character-form';
 import ConditionsCard from '@/components/conditions-card';
 import DiceRollerButton from '@/components/dice-roller-button';
-import EffectsCard from '@/components/effects-card';
+import EffectsStrip from '@/components/effects/effects-strip';
 import ArmorSection from '@/components/fiche/armor-section';
 import HealthSection from '@/components/fiche/health-section';
 import InitiativeSection from '@/components/fiche/initiative-section';
@@ -40,7 +40,6 @@ import { deleteCharacter, updateCharacter } from '@/repositories/characters';
 import { effectsQuery } from '@/repositories/effects';
 import { detachWrite } from '@/repositories/log';
 import { shieldsQuery } from '@/repositories/shields';
-import { skillsQuery } from '@/repositories/skills';
 
 // Caractéristique tiles are labelled by their abbreviation, not their full name.
 // Built once at module load: the catalogue is static.
@@ -64,7 +63,6 @@ export default function CharacterFicheScreen() {
   const { data: armors } = useLiveQuery(armorQuery(numId), [numId]);
   const { data: shieldRows } = useLiveQuery(shieldsQuery(numId), [numId]);
   const { data: effects } = useLiveQuery(effectsQuery(numId), [numId]);
-  const { data: skills } = useLiveQuery(skillsQuery(numId), [numId]);
   // Tab-level live edit: one FAB flips every card between read and edit.
   const [editing, setEditing] = useEditToggle(navigation);
   // The header pencil opens the full sheet form (identity + maximums).
@@ -181,6 +179,9 @@ export default function CharacterFicheScreen() {
     <View style={styles.root}>
       <KeyboardAwareScrollView contentContainerStyle={[styles.container, splitWidth]} bottomOffset={24}>
         <TipCard screen="fiche" />
+        {/* Above the columns, full width: what is running right now is read
+            before any stat, and the card opens the « Effets actifs » screen. */}
+        <EffectsStrip characterId={numId} effects={effectList} editing={editing} />
         <Columns>
           <SectionCard
             title="TENDANCES"
@@ -220,13 +221,6 @@ export default function CharacterFicheScreen() {
             maxOf={(k) => rec[k] ?? 0}
             currentOf={(k) => stRec[k] ?? 0}
             onSet={setStateValue}
-            editing={editing}
-          />
-
-          <EffectsCard
-            characterId={numId}
-            effects={effectList}
-            skills={skills ?? []}
             editing={editing}
           />
 

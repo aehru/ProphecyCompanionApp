@@ -214,7 +214,16 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   is already a list precisely so that needs no type change. Whatever gets added
   must name its own `confirm` value: no rule says which part of a sum a 10 is
   confirmed against. Still no roll history — results are forgotten on close.
-- [ ] **« Lancer le sort » — the cast flow.** The last piece of the spell
+- [x] **« Lancer le sort » — the cast flow.** _Landed:_ « Lancer le sort » in
+  `<SpellDetail>` opens [cast-spell-dialog.tsx](src/components/magic/cast-spell-dialog.tsx):
+  the player types the RESULT (the NR follows from the one rule in `lib/roll`),
+  durée and cibles resolve, and the two boxes stay off by default. The pool
+  question is answered by asking every time — sphère, réserve or a reserve
+  object ([lib/cast.ts](src/lib/cast.ts) `castPools`). The effect is an `effects`
+  row linked by `spell_id` with its `nr`, pre-filled from the spell's `modificateurs`; « Déclencher »
+  on an enchant row is the same flow off the enchanter's stored roll. Both
+  writes are one transaction ([repositories/cast.ts](src/repositories/cast.ts)).
+  The original brief follows. The last piece of the spell
   breakdown layer; everything it needs is already in place. Today a durée renders
   symbolically (« 1 + NR jours ») because NR belongs to a *cast*, not to a spell:
   `FormulaVars.nr` is the one resolver nothing fills. An earlier inline "NR
@@ -233,9 +242,57 @@ Local-only app, no cloud, no backup — losing the SQLite DB means losing every 
   effect checkbox for those.
   _Open questions:_ **which pool the coût comes from** — `reserveMagiqueCurrent`,
   the per-sphere current, or a `magic_reserves` row — is a real rules choice, not
-  an implementation detail, and the dialog probably has to ask. And the deferred
+  an implementation detail, so the dialog asks: the player taps one pool or
+  several, the coût is split in tap order (lib/cast `splitCost`), and a shortfall
+  is shown, never blocked, never taken. And the deferred
   `bonus` column (« +5 à Discrétion ») was left out on purpose, so the created
   effect starts from prefilled, editable text rather than a parsed target.
+- [ ] **Authored modifiers — one grammar for every catalogue.** Agreed design;
+  supersedes the deferred `bonus` column above. 84 of 338 spells grant a
+  bonus/malus in `effetJeu`; faveurs, statut rungs, avantages, privilèges and
+  manœuvres do too. They all share ONE `modificateurs` CSV column, one pure
+  parser in `lib/`, and one generator validation:
+  `skill:Discretion=+5`, `all=1+NR ; init=+1`, `attribut:?=+1` (`?` = the
+  player picks the target when the effect is created, like PF2e's ChoiceSet),
+  `combat:difficulte=-5` (a new Difficulté target, which reaches `lib/roll`).
+  Values are `lib/formula` formulas with each source's opt-ins (NR for spells
+  and enchants, NR + TENDANCE for faveurs, STATUT for rungs). **Authored, never
+  scraped** — the same rule as `duration`; what the grammar cannot hold
+  (immunities, conditions, damage, « la moitié de la Sphère ») stays prose in
+  `inGameEffect` and gets no modifier.
+  _Three lifetimes, decided by the source, not the grammar:_ **timed** (a cast,
+  a trigger, « Utiliser la faveur ») → an `effects` row with its durée, the NR
+  frozen at cast time; **while held** (statut, avantages, privilèges, equipped
+  items) → derived at read time and merged into the effects every reader
+  already takes, never stored — `syncItemBonus`'s stored row is the odd one out
+  and can move over later; **one roll** (manœuvres, conditional bonuses
+  « en milieu urbain ») → a toggle in the dice roller, never auto-applied.
+  _Add and multiply, in one fixed order:_ `physique=x3` exists (spells and
+  faveurs that triple an attribut), so a modifier is `+n` or `xk`. To stay
+  order-free a multiplier applies to the **sheet value only**, then the flat
+  ones add: `effective = base × Πk + Σn`. Nothing is written back to the sheet
+  (the row keeps its op, an `effects.op` column, default `add`), and because
+  modifiers already fold into a caractéristique before a formula's multiplier,
+  a tripled attribut reaches skill totals and `FOR x2` formulas with no extra
+  case. Two multipliers compound (×3 ×2 = ×6) — rare, and the player decides,
+  as below. A halving (« divisée par deux, arrondie au supérieur ») and a
+  « passe à 10 » override wait for a real catalogue entry before getting a
+  syntax. _No stacking rule:_ everything adds up and **the
+  player decides** — they delete or zero an effect the table rules out; there
+  are too many cases for the app to arbitrate. _Source link:_ deletable rows
+  keep their FK column (`spellId`, `enchantId`, `itemId`); catalogue-identified
+  sources (a faveur, a technique) get one text `sourceRef` (`favor:brorne-3`)
+  rather than a column each. _Targets other than the caster_ (`ally`/`enemy`
+  tags) are advisory: « Sur moi » off by default; on a GM device it could land
+  on an NPC. An enchant on an object targets that object
+  (`weapon:<id>:damage`). _Order:_ grammar + spells (the cast dialog pre-fills
+  its effect) → faveurs → while-held passives → roller toggles.
+  _Landed:_ the grammar, the spells' column (35 sortilèges authored) and the
+  pre-fill. A situation note rides after the value — `skill:Orientation=+5
+  [en milieu urbain]` — and lands in the effect's label: the bonus counts, the
+  player judges when. Left out on purpose until targeting lands: maluses on a
+  victim. Left as prose: protection, initiative, attack rolls, difficulties
+  imposed on others, the Chance attribut, piecewise values (Force de la nature).
 - [x] **« Mettre à jour depuis le catalogue » — propagate rulebook corrections
   to spells players already picked.** Provenance (`spells.preset_id` +
   `preset_revision`, the preset's content fingerprint from `lib/preset-revision`)

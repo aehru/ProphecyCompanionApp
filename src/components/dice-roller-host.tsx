@@ -23,6 +23,7 @@ export default function DiceRollerHost() {
     <DiceRollerDialog
       sides={request.sides}
       context={request.context}
+      next={request.next}
       onSidesChange={setRollerSides}
       onDismiss={dismissRoller}
     />

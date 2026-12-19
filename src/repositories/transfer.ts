@@ -52,12 +52,14 @@ import {
   forSharing,
   type ImportMode,
   ITEM_FIELDS,
+  linkEffect,
   linkEnchant,
   MAGIC_RESERVE_FIELDS,
   planImport,
   planMagicReserves,
   type ProphecyExport,
   referencedHouse,
+  resolveEffectLinks,
   resolveEnchantLinks,
   SHIELD_FIELDS,
   SKILL_FIELDS,
@@ -81,7 +83,7 @@ import { logWrite } from '@/repositories/log';
  * down somewhere — here, once, rather than as a switch at each use.
  */
 const GEAR_TABLES = { weapon: weapons, armor, shield: shields, item: items } as const;
-type GearTable = (typeof GEAR_TABLES)[EnchantTarget] | typeof spells;
+type GearTable = (typeof GEAR_TABLES)[EnchantTarget] | typeof spells | typeof enchants;
 
 /** Row id → its position in the array, the form a link takes inside a bundle. */
 function positions(rows: { id: number }[]): Map<number, number> {
@@ -220,6 +222,14 @@ export async function exportCharacters(
       item: positions(it),
     };
     const spellIndex = positions(sp);
+    // An enchant whose target vanished has nothing to be bound to on the far
+    // side, so it is dropped rather than exported dangling — and an effect's
+    // `enchantIndex` counts over what is left.
+    const enchantOut = en.flatMap((r) => {
+      const links = linkEnchant(r, gearIndex, spellIndex);
+      return links ? [{ row: r, out: { ...pick(r, ENCHANT_FIELDS), ...links } }] : [];
+    });
+    const enchantIndex = positions(enchantOut.map((x) => x.row));
 
     bundles.push({
       character: pick(c, CHARACTER_FIELDS),
@@ -232,12 +242,7 @@ export async function exportCharacters(
       items: it.map((r) => pick(r, ITEM_FIELDS)),
       spells: sp.map((r) => pick(r, SPELL_FIELDS)),
       magicReserves: mr.map((r) => pick(r, MAGIC_RESERVE_FIELDS)),
-      // An enchant whose target vanished has nothing to be bound to on the far
-      // side, so it is dropped rather than exported dangling.
-      enchants: en.flatMap((r) => {
-        const links = linkEnchant(r, gearIndex, spellIndex);
-        return links ? [{ ...pick(r, ENCHANT_FIELDS), ...links }] : [];
-      }),
+      enchants: enchantOut.map((x) => x.out),
       traits: tr.map((r) => pick(r, TRAIT_FIELDS)),
       privileges: (privilegesByChar.get(c.id) ?? []).map((r) => pick(r, PRIVILEGE_FIELDS)),
       // An item's derived row stays home (the importer rebuilds it), and a gear
@@ -245,7 +250,9 @@ export async function exportCharacters(
       effects: ef.flatMap((r) => {
         if (r.itemId != null) return [];
         const target = remapGearTarget(r.target, (kind, id) => gearIndex[kind].get(id));
-        return target == null ? [] : [{ ...pick(r, EFFECT_FIELDS), target }];
+        return target == null
+          ? []
+          : [{ ...pick(r, EFFECT_FIELDS), target, ...linkEffect(r, spellIndex, enchantIndex) }];
       }),
       favorites: (favoritesByChar.get(c.id) ?? []).map((r) => pick(r, FAVORITE_FIELDS)),
       xpAwards: (xpAwardsByChar.get(c.id) ?? []).map((r) => pick(r, XP_AWARD_FIELDS)),
@@ -418,25 +425,24 @@ export async function importCharacters(
       if (privilegeRows.length) {
         await tx.insert(privileges).values(link(privilegeRows) as NewPrivilege[]);
       }
-      // After the gear: a gear bonus's target holds a position, and the ids it
-      // resolves to only exist now.
-      const newIds = async (t: GearTable) =>
-        (
-          await tx
+      // A link that travelled as a position resolves against these: the fresh
+      // ids of one table, in insertion order.
+      // Read once per table: each is only read back after its own insert, and
+      // enchants, then effects, both resolve against the same spells and gear.
+      const idCache = new Map<GearTable, Promise<number[]>>();
+      const newIds = (t: GearTable) => {
+        let ids = idCache.get(t);
+        if (!ids) {
+          ids = tx
             .select({ id: t.id })
             .from(t)
             .where(eq(t.characterId, characterId))
             .orderBy(asc(t.id))
-        ).map((r) => r.id);
-      const gearLookup = { weapon: await newIds(weapons), shield: await newIds(shields) };
-      const effectRows = b.effects.flatMap((e) => {
-        const target = remapGearTarget(e.target, (kind, n) => gearLookup[kind][n]);
-        return target == null ? [] : [{ ...e, target }];
-      });
-      if (effectRows.length) await tx.insert(effects).values(link(effectRows) as NewEffect[]);
-      for (const item of await tx.select().from(items).where(eq(items.characterId, characterId))) {
-        await syncItemBonus(item, tx);
-      }
+            .then((rows) => rows.map((r) => r.id));
+          idCache.set(t, ids);
+        }
+        return ids;
+      };
       // No link to resolve: a favourite carries a rulebook slug, which means the
       // same thing on every device — or a house entry's uuid, written above.
       const favoriteRows = b.favorites ?? [];
@@ -446,13 +452,14 @@ export async function importCharacters(
       const xpAwardRows = b.xpAwards ?? [];
       if (xpAwardRows.length) await tx.insert(xpAwards).values(link(xpAwardRows) as NewXpAward[]);
 
-      // Enchants LAST: their target and their source spell travelled as
+      // Enchants after the gear and spells: their target and their source spell travelled as
       // positions in the arrays just written (see `enchantSchema`), so the fresh
       // ids only exist now. Read back in insertion order — `asc(id)` on an
       // autoincrement key IS that order, and it is the order they were exported
       // in. An index that resolves to nothing (a hand-edited file) drops the
       // enchant instead of binding it to whatever sits at that position.
       const enchantRows = b.enchants ?? [];
+      const enchantIds: (number | undefined)[] = [];
       if (enchantRows.length) {
         // Only the kinds actually pointed at: an enchanted sword costs one
         // read-back, not four, and a bundle with no linked sortilège costs none.
@@ -464,13 +471,33 @@ export async function importCharacters(
           ? await newIds(spells)
           : [];
 
-        const rows = enchantRows.flatMap((e) => {
+        const rows = enchantRows.flatMap((e, i) => {
           const links = resolveEnchantLinks(e, gearIds, spellIds);
           if (!links) return [];
           const { targetIndex: _t, sourceSpellIndex: _s, ...cols } = e;
-          return [{ ...cols, characterId, ...links }];
+          return [{ i, row: { ...cols, characterId, ...links } }];
         });
-        if (rows.length) await tx.insert(enchants).values(rows as NewEnchant[]);
+        if (rows.length) await tx.insert(enchants).values(rows.map((r) => r.row) as NewEnchant[]);
+        // Bundle position → fresh id, holes where an enchant was dropped, so an
+        // effect pointing at a dropped one resolves to nothing.
+        const written = await newIds(enchants);
+        rows.forEach((r, n) => (enchantIds[r.i] = written[n]));
+      }
+
+      // Effects AFTER the enchants: a gear bonus's target, a cast's spell and a
+      // triggered enchant all travelled as positions, and the ids they resolve
+      // to only exist now.
+      const gearLookup = { weapon: await newIds(weapons), shield: await newIds(shields) };
+      const effectSpellIds = b.effects.some((e) => e.spellIndex != null) ? await newIds(spells) : [];
+      const effectRows = b.effects.flatMap((e) => {
+        const target = remapGearTarget(e.target, (kind, n) => gearLookup[kind][n]);
+        if (target == null) return [];
+        const { spellIndex: _s, enchantIndex: _e, ...cols } = e;
+        return [{ ...cols, target, ...resolveEffectLinks(e, effectSpellIds, enchantIds) }];
+      });
+      if (effectRows.length) await tx.insert(effects).values(link(effectRows) as NewEffect[]);
+      for (const item of await tx.select().from(items).where(eq(items.characterId, characterId))) {
+        await syncItemBonus(item, tx);
       }
 
       existing.add(plan.uuid);

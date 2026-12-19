@@ -64,6 +64,7 @@ export default function SpellDetail({
   caracValue,
   statut,
   onEdit,
+  onCast,
 }: {
   spell: SpellView;
   total?: SpellTotal | null;
@@ -72,6 +73,8 @@ export default function SpellDetail({
   /** The caster's Statut, for a durée that scales off it. 0 / omitted = none. */
   statut?: number;
   onEdit?: () => void;
+  /** Opens « Lancer le sort ». Omitted where the spell is only read (an enchant's source). */
+  onCast?: () => void;
 }) {
   // A crafted clé parfaite makes the spell easier to cast: the roll gains
   // CLE_PARFAITE_BONUS, which reads here as that much off the difficulty.
@@ -152,10 +155,19 @@ export default function SpellDetail({
 
       {tags.length > 0 ? <TagRow tags={tags} /> : null}
 
-      {onEdit ? (
-        <Button compact icon={dsIcon('edit')} onPress={onEdit} style={styles.detailEdit}>
-          Modifier
-        </Button>
+      {onCast || onEdit ? (
+        <View style={styles.detailActions}>
+          {onCast ? (
+            <Button compact mode="contained" icon={dsIcon('magic')} onPress={onCast}>
+              Lancer le sort
+            </Button>
+          ) : null}
+          {onEdit ? (
+            <Button compact icon={dsIcon('edit')} onPress={onEdit}>
+              Modifier
+            </Button>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -219,7 +231,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   detail: { gap: 8, paddingLeft: 2, paddingBottom: 12 },
-  detailEdit: { alignSelf: 'flex-start', marginTop: 2 },
+  detailActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   row: { flexDirection: 'row', gap: 12 },
   label: { width: 92, fontSize: 14 },
   value: { flex: 1, fontSize: 15 },
