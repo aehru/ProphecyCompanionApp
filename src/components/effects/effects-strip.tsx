@@ -19,7 +19,8 @@ const SHOWN = 3;
  * name with what is left of them, and what they add up to on the rolls. The
  * whole card opens the « Effets actifs » screen, where they are managed. The
  * Fiche's edit toggle adds « Le temps passe » under it, so a turn can still be
- * ended without leaving the sheet mid-fight.
+ * ended without leaving the sheet mid-fight. With nothing running it shrinks
+ * to a plain line: an empty card would cost a whole block for one sentence.
  */
 export default function EffectsStrip({
   characterId,
@@ -42,13 +43,24 @@ export default function EffectsStrip({
         accessibilityRole="button"
         accessibilityHint="Ouvre les effets actifs"
         onPress={() => router.push(`/character/${characterId}/effects`)}
-        style={[
-          styles.card,
-          { borderColor: theme.prophecy.border, backgroundColor: theme.prophecy.surfaceContainerLow },
-        ]}>
+        style={
+          active.length > 0
+            ? [
+                styles.card,
+                { borderColor: theme.prophecy.border, backgroundColor: theme.colors.surface },
+              ]
+            : styles.line
+        }>
         <View style={styles.header}>
           <Icon name="fire" size={16} color={theme.colors.secondary} />
-          <Text variant="titleSmall" style={[styles.title, { color: theme.colors.primary }]}>
+          <Text
+            variant={active.length > 0 ? 'titleSmall' : 'bodyMedium'}
+            style={[
+              styles.title,
+              active.length > 0
+                ? { color: theme.dark ? theme.colors.secondary : theme.colors.primary }
+                : { color: theme.colors.onSurfaceVariant, fontFamily: 'NotoSans_400Regular' },
+            ]}>
             {active.length > 0 ? `Effets actifs · ${active.length}` : 'Aucun effet actif'}
           </Text>
           <Text style={[styles.link, { color: theme.colors.primary }]}>
@@ -81,9 +93,11 @@ export default function EffectsStrip({
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 10 },
+  card: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  line: { paddingHorizontal: 12, paddingVertical: 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, letterSpacing: 1.6, textTransform: 'uppercase' },
+  // Same title as a <SectionCard>, so the strip reads as one of them.
+  title: { flex: 1, fontFamily: 'Cinzel_600SemiBold' },
   link: { fontSize: 12, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, maxWidth: '100%' },
