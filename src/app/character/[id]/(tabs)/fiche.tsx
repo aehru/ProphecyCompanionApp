@@ -6,6 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { IconButton, Text } from 'react-native-paper';
 
 import CharacterForm from '@/components/character-form';
+import CombatButton from '@/components/combat/combat-button';
 import ConditionsCard from '@/components/conditions-card';
 import DiceRollerButton from '@/components/dice-roller-button';
 import EffectsStrip from '@/components/effects/effects-strip';
@@ -84,6 +85,7 @@ export default function CharacterFicheScreen() {
     navigation.setOptions({
       headerRight: () => (
         <View style={styles.headerActions}>
+          <CombatButton characterId={numId} />
           <DiceRollerButton />
           {editingSheet ? (
             <IconButton icon={dsIcon('close')} onPress={() => setEditingSheet(false)} />
@@ -99,7 +101,7 @@ export default function CharacterFicheScreen() {
     });
     // No `char?.nom`: the header title belongs to the tabs layout, and this
     // effect only ever swaps the right-hand buttons.
-  }, [navigation, editingSheet]);
+  }, [navigation, editingSheet, numId]);
 
   // Leaving the tab also closes the full sheet form (the hook handles `editing`).
   useEffect(
