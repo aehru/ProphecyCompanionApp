@@ -27,6 +27,8 @@ export type ProphecySurfaces = {
   // `borderSoft` for inner tiles / dividers.
   border: string;
   borderSoft: string;
+  /** Set by {@link inCardTheme}: this subtree already sits on a card. */
+  inCard?: boolean;
 };
 
 export type ProphecyTheme = MD3Theme & { prophecy: ProphecySurfaces };
@@ -93,7 +95,7 @@ export const ProphecyLightTheme: ProphecyTheme = {
     onPrimaryContainer: '#2A1A09', /* derived — primary, deepened */
     secondary: '#A37B3F',          /* DS */
     onSecondary: '#F8F2E8',        /* derived — light parchment */
-    secondaryContainer: '#F2EAD9', /* DS (surface-2) */
+    secondaryContainer: '#EFE5D1', /* DS (surface-2) */
     onSecondaryContainer: '#2F241A', /* DS (text) */
     tertiary: '#4F6475',           /* DS (magic — slate) */
     onTertiary: '#F8F2E8',         /* derived */
@@ -107,7 +109,7 @@ export const ProphecyLightTheme: ProphecyTheme = {
     onBackground: '#2F241A',        /* DS (text) */
     surface: '#F8F2E8',            /* DS */
     onSurface: '#2F241A',          /* DS (text) */
-    surfaceVariant: '#F2EAD9',     /* DS (surface-2) */
+    surfaceVariant: '#EFE5D1',     /* DS (surface-2) */
     onSurfaceVariant: '#6B5B47',   /* DS (muted) */
     outline: 'rgba(122,77,36,0.30)', /* DS (--border) — gold hairline on fields/dividers */
     outlineVariant: '#CDBC9D',     /* derived — light parchment hairline */
@@ -134,8 +136,8 @@ export const ProphecyLightTheme: ProphecyTheme = {
     surfaceBright: '#FBF6EC',        /* derived */
     surfaceContainerLowest: '#FFFDF8', /* derived */
     surfaceContainerLow: '#F8F2E8',  /* DS (surface) */
-    surfaceContainer: '#F2EAD9',     /* DS (surface-2) */
-    surfaceContainerHigh: '#ECE2CE', /* derived */
+    surfaceContainer: '#EFE5D1',     /* DS (surface-2) */
+    surfaceContainerHigh: '#E4D6BC', /* derived */
     surfaceContainerHighest: '#E6DBC4', /* derived */
     surfaceTint: '#7A4D24',          /* DS (primary) */
     border: 'rgba(122,77,36,0.30)',     /* DS (--border) */
@@ -166,14 +168,14 @@ export const ProphecyDarkTheme: ProphecyTheme = {
     onErrorContainer: '#F2D9D1',   /* derived */
     background: '#141618',          /* DS (bg) */
     onBackground: '#E8E4D6',        /* DS (text) */
-    surface: '#1E1F22',            /* DS */
+    surface: '#1E2124',            /* DS */
     onSurface: '#E8E4D6',          /* DS (text) */
-    surfaceVariant: '#26282B',     /* DS (surface-2) */
-    onSurfaceVariant: '#9A958A',   /* DS (muted) */
+    surfaceVariant: '#262A2E',     /* DS (surface-2) */
+    onSurfaceVariant: '#A8A292',   /* DS (muted) */
     outline: 'rgba(198,156,77,0.32)', /* DS (--border) — gold hairline on fields/dividers */
     outlineVariant: '#3A3C40',     /* derived */
     inverseSurface: '#E8E4D6',     /* derived (text) */
-    inverseOnSurface: '#1E1F22',   /* derived (surface) */
+    inverseOnSurface: '#1E2124',   /* derived (surface) */
     inversePrimary: '#7A4D24',     /* DS light primary */
     scrim: '#000000',
     shadow: '#000000',
@@ -194,9 +196,9 @@ export const ProphecyDarkTheme: ProphecyTheme = {
     surfaceDim: '#141618',           /* DS (bg) */
     surfaceBright: '#34363A',        /* derived */
     surfaceContainerLowest: '#0F1012', /* derived */
-    surfaceContainerLow: '#1E1F22',  /* DS (surface) */
-    surfaceContainer: '#26282B',     /* DS (surface-2) */
-    surfaceContainerHigh: '#303236', /* derived */
+    surfaceContainerLow: '#1E2124',  /* DS (surface) */
+    surfaceContainer: '#262A2E',     /* DS (surface-2) */
+    surfaceContainerHigh: '#30353A', /* derived */
     surfaceContainerHighest: '#3A3C40', /* derived */
     surfaceTint: '#C69C4D',          /* DS (primary) */
     border: 'rgba(198,156,77,0.32)',     /* DS (--border) */
@@ -239,6 +241,27 @@ export function withDragon(base: ProphecyTheme, accent: DragonAccent | null): Pr
       border: tint(roles.primary, base.dark ? 0.32 : 0.3),
       borderSoft: tint(roles.primary, 0.14),
     },
+  };
+}
+
+/**
+ * The theme one surface step up, for what sits INSIDE a `<SectionCard>`: the
+ * card itself paints `surface`, so a weapon/spell/item card painting `surface`
+ * too would vanish into it. Shifting the ladder here (surface → surface-2,
+ * surface-2 → the next) keeps every nested card and tile one step lighter
+ * (dark) or deeper (light) than its container, with no change in the callers.
+ * Applied once: `inCard` stops a card inside a card from shifting again.
+ */
+export function inCardTheme(base: ProphecyTheme): ProphecyTheme {
+  if (base.prophecy.inCard) return base;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      surface: base.prophecy.surfaceContainer,
+      surfaceVariant: base.prophecy.surfaceContainerHigh,
+    },
+    prophecy: { ...base.prophecy, inCard: true },
   };
 }
 
