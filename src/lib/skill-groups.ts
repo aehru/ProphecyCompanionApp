@@ -27,7 +27,10 @@ export interface SkillGroup {
   attrVal: number;
   skills: {
     key: string;
+    /** What the row prints: a specialization's short label, else the name. */
     name: string;
+    /** The canonical `skills.name` — what a pin or an effect target keys on. */
+    skillName: string;
     isSpec: boolean;
     value: number;
     bonus: number;
@@ -109,6 +112,7 @@ export function groupSkills(
         return {
           key: `${s.name}·${s.specLabel ?? ''}`,
           name,
+          skillName: s.name,
           isSpec,
           value: s.value,
           bonus,
