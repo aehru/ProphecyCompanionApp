@@ -10,6 +10,7 @@ import { RESOURCES } from '@/constants/prophecy';
  * RESSOURCES: current / max for each spendable pool (Maîtrise, Chance). Read-only
  * until the tab's edit toggle is on, which adds −1 / +1 and a refill button.
  * `adjust` clamps in the caller (it owns both the sheet max and the live value).
+ * The card has no title: « Maîtrise » and « Chance » already say what it holds.
  */
 export default function ResourcesSection({
   currentOf,
@@ -25,7 +26,7 @@ export default function ResourcesSection({
   editing: boolean;
 }) {
   return (
-    <SectionCard title="RESSOURCES" icon="potion">
+    <SectionCard>
       {RESOURCES.map((r) => {
         const cur = currentOf(`${r.key}Current`);
         const max = maxOf(`${r.key}Max`);

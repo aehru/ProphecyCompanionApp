@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { type Href, useNavigation, useRouter } from 'expo-router';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { IconButton, Text } from 'react-native-paper';
@@ -28,11 +28,11 @@ import { ATTRIBUTS, CARACTERISTIQUES } from '@/constants/prophecy';
 import type { Character } from '@/db/schema';
 import { useCharacterId } from '@/hooks/use-character-id';
 import { useCharacterState } from '@/hooks/use-character-state';
-import { useInPlayWriters } from '@/hooks/use-in-play-writers';
-import { openRoller } from '@/lib/dice-roller';
 import { useEditToggle } from '@/hooks/use-edit-toggle';
+import { useInPlayWriters } from '@/hooks/use-in-play-writers';
 import { useSplitWidth } from '@/hooks/use-layout';
 import { asNumRecord, clamp, num, txt } from '@/lib/character-values';
+import { openRoller } from '@/lib/dice-roller';
 import { globalModifier, statModifier, woundMalus } from '@/lib/modifiers';
 import { STAT_LABELS, statRollContext } from '@/lib/roll-context';
 import { armorQuery } from '@/repositories/armor';
@@ -183,9 +183,8 @@ export default function CharacterFicheScreen() {
             before any stat, and the card opens the « Effets actifs » screen. */}
         <EffectsStrip characterId={numId} effects={effectList} editing={editing} />
         <Columns>
-          <SectionCard
-            title="TENDANCES"
-            icon="dragon">
+          {/* No title: each disc already says Dragon, Fatalité or Homme. */}
+          <SectionCard>
             <TendancesTriangle
               get={(k) => ({ value: rec[k] ?? 0, sub: rec[`${k}Sub`] ?? 0 })}
               onValue={
@@ -197,7 +196,7 @@ export default function CharacterFicheScreen() {
 
           <GlobalModifierRow modifier={global} />
 
-          <SectionCard title="PROFIL" icon="rune">
+          <SectionCard>
             <StatGrid
               title="Attributs"
               stats={ATTRIBUTS}
