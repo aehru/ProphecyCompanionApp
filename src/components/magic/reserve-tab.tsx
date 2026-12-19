@@ -8,11 +8,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Text } from 'react-native-paper';
 
 import Bullets from '@/components/bullets';
+import ReservePoolsSection from '@/components/magic/reserve-pools-section';
 import Columns from '@/components/ui/columns';
 import { dsIcon } from '@/components/ui/icon';
 import SectionCard from '@/components/ui/section-card';
 import StatChip from '@/components/ui/stat-chip';
-import { DISCIPLINES, SPHERES } from '@/constants/prophecy';
+import { DISCIPLINES } from '@/constants/prophecy';
 import type { MagicReserve } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { num } from '@/lib/character-values';
@@ -42,7 +43,6 @@ export default function ReserveTab({
 }) {
   const theme = useProphecyTheme();
   const dotColor = editing ? theme.colors.primary : theme.colors.onSurfaceVariant;
-  const knownSpheres = SPHERES.filter((s) => (rec[`${s.key}Max`] ?? 0) > 0);
 
   return (
     <Columns>
@@ -54,44 +54,7 @@ export default function ReserveTab({
         </View>
       </SectionCard>
 
-      <SectionCard title="RÉSERVE" icon="magic">
-        <View style={styles.sphereRow}>
-          <Text style={styles.sphereLabel}>Globale</Text>
-          <Bullets
-            count={rec.reserveMagiqueMax ?? 0}
-            filled={stRec.reserveMagiqueCurrent ?? 0}
-            perRow={5}
-            color={dotColor}
-            size={18}
-            gap={6}
-            onSet={editing ? (n) => onSetCurrent('reserveMagiqueCurrent', n) : undefined}
-          />
-        </View>
-
-        {knownSpheres.map((s) => {
-          const curKey = `${s.key}Current`;
-          return (
-            <View
-              key={s.key}
-              style={[
-                styles.sphereRow,
-                styles.sphereDivider,
-                { borderTopColor: theme.colors.outlineVariant },
-              ]}>
-              <Text style={styles.sphereLabel}>{s.label}</Text>
-              <Bullets
-                count={rec[`${s.key}Max`] ?? 0}
-                filled={stRec[curKey] ?? 0}
-                perRow={5}
-                color={dotColor}
-                size={18}
-                gap={6}
-                onSet={editing ? (n) => onSetCurrent(curKey, n) : undefined}
-              />
-            </View>
-          );
-        })}
-      </SectionCard>
+      <ReservePoolsSection rec={rec} stRec={stRec} editing={editing} onSetCurrent={onSetCurrent} />
 
       {/* Gear, not everyone's business: the section only exists once the
           character owns an object — or while editing, to add the first one. */}
@@ -172,7 +135,6 @@ function ReserveObjectRow({
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   sphereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  sphereDivider: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   sphereLabel: { width: 72, fontSize: 15, lineHeight: 16 },
   // Reserve objects: name column keeps the sphere alignment, bullets take the
   // rest so the delete button stays pinned right. Bottom hairline like the DS
