@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderRadius: 10,
-    paddingVertical: 8,
+    paddingVertical: 4,
     paddingHorizontal: 12,
     minWidth: 64,
     alignItems: 'center',
@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
   },
   valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   // value inherits Cinzel via the titleMedium variant.
-  value: { fontSize: 18 },
+  value: { fontSize: 17, lineHeight: 22 },
   mod: { fontFamily: 'NotoSans_500Medium', fontSize: 12 },
 });

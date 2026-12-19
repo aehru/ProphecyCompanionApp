@@ -49,7 +49,8 @@ export default function XpSection({
   const open = awards?.find((a) => !a.endedAt);
 
   return (
-    <SectionCard title="EXPÉRIENCE" icon="arrowup">
+    // Folded by default: XP is spent once every few sessions, not every turn.
+    <SectionCard title="EXPÉRIENCE" icon="arrowup" collapsible defaultExpanded={false}>
       <View style={styles.grid}>
         <StatChip label="Disponible" value={String(available)} style={styles.cell} />
         {editing ? (

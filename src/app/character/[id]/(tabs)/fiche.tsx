@@ -197,23 +197,23 @@ export default function CharacterFicheScreen() {
 
           <GlobalModifierRow modifier={global} />
 
-          <StatGrid
-            title="ATTRIBUTS"
-            icon="rune"
-            stats={ATTRIBUTS}
-            valueOf={(k) => num(rec[k])}
-            modifierOf={(k) => statModifier(k, effectList)}
-            onRoll={(k) => rollStat(k, 'attribut')}
-          />
+          <SectionCard title="PROFIL" icon="rune">
+            <StatGrid
+              title="Attributs"
+              stats={ATTRIBUTS}
+              valueOf={(k) => num(rec[k])}
+              modifierOf={(k) => statModifier(k, effectList)}
+              onRoll={(k) => rollStat(k, 'attribut')}
+            />
 
-          <StatGrid
-            title="CARACTÉRISTIQUES"
-            icon="star"
-            stats={CARAC_TILES}
-            valueOf={(k) => num(rec[k])}
-            modifierOf={(k) => statModifier(k, effectList)}
-            onRoll={(k) => rollStat(k, 'caracteristique')}
-          />
+            <StatGrid
+              title="Caractéristiques"
+              stats={CARAC_TILES}
+              valueOf={(k) => num(rec[k])}
+              modifierOf={(k) => statModifier(k, effectList)}
+              onRoll={(k) => rollStat(k, 'caracteristique')}
+            />
+          </SectionCard>
 
           <InitiativeSection {...initiative} wound={wound} />
 
