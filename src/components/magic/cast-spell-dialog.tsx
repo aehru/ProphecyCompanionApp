@@ -13,6 +13,7 @@ import {
 import NumberField from '@/components/number-field';
 import DsDialog from '@/components/ui/ds-dialog';
 import { dsIcon } from '@/components/ui/icon';
+import TipCard from '@/components/ui/tip-card';
 import type { Spell } from '@/db/schema';
 import { DISCIPLINE_LABEL, SPHERE_LABEL } from '@/constants/prophecy';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
@@ -152,6 +153,7 @@ export default function CastSpellDialog({
           .filter(Boolean)
           .join(' · ')}
       </Text>
+      <TipCard screen="cast" />
 
       <View style={styles.tiles}>
         <NumberField
