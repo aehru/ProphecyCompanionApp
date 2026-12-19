@@ -8,7 +8,7 @@ import { WOUND_LEVELS } from '@/constants/prophecy';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 
 /**
- * SANTÉ: one row per wound level — label, damage range, the bullets tracking how
+ * SANTÉ: one single-line row per wound level — label, damage range, the bullets tracking how
  * many boxes are ticked, and the level's roll malus. In edit mode tapping a
  * bullet sets the current count. `maxOf` reads the character sheet, `currentOf`
  * the live actual_state.
@@ -29,10 +29,10 @@ export default function HealthSection({
     <SectionCard title="SANTÉ" icon="heart">
       {WOUND_LEVELS.map((w) => (
         <View key={w.key} style={styles.woundRow}>
-          <View style={styles.woundInfo}>
-            <Text style={styles.woundLabel}>{w.label}</Text>
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>{w.damage}</Text>
-          </View>
+          <Text style={styles.woundLabel}>{w.label}</Text>
+          <Text style={[styles.woundRange, { color: theme.colors.onSurfaceVariant }]}>
+            {w.damage}
+          </Text>
           <View style={styles.woundBullets}>
             <Bullets
               count={maxOf(`${w.key}Max`)}
@@ -54,9 +54,11 @@ export default function HealthSection({
 }
 
 const styles = StyleSheet.create({
-  woundRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  woundInfo: { width: 90 },
+  // paddingVertical 4 + a 20dp bullet = 32dp, exactly the bullet's hitSlop
+  // reach (20 + 2×6), so neighbouring rows' tap zones never overlap.
+  woundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  woundRange: { width: 48, fontSize: 14 },
   woundBullets: { flex: 1, alignItems: 'flex-end' },
-  woundLabel: { fontSize: 16 },
+  woundLabel: { width: 96, fontSize: 16 },
   woundMalus: { width: 32, textAlign: 'right', fontSize: 16 },
 });
