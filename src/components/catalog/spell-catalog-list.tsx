@@ -14,16 +14,16 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { Button, Searchbar, Text, ThemeProvider } from 'react-native-paper';
 
 import CatalogCustomRow from '@/components/catalog-custom-row';
 import CatalogRow from '@/components/catalog-row';
 import { CatalogScrollProvider, useCatalogScrollHost } from '@/components/catalog-scroll';
-import SpellFilterPanel from '@/components/spell-catalog-filters';
+import SpellFilterPanel, { ActiveSpellFilters, ROMAN } from '@/components/spell-catalog-filters';
 import SpellDetail from '@/components/spell-detail';
 import AppFab from '@/components/ui/app-fab';
 import DsDialog from '@/components/ui/ds-dialog';
-import { dsIcon } from '@/components/ui/icon';
+import Icon, { dsIcon } from '@/components/ui/icon';
 import { SectionHeader } from '@/components/ui/section-card';
 import { DISCIPLINE_LABEL, dragonMageLabel, SPHERES } from '@/constants/prophecy';
 import { SPELL_CATALOG, type SpellPreset } from '@/data/spell-catalog';
@@ -42,8 +42,7 @@ import {
   type SpellSection,
 } from '@/lib/spell-catalog-filter';
 import { foldQuery } from '@/lib/text-fold';
-
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+import { inCardTheme } from '@/theme/prophecyTheme';
 
 /**
  * Search index, built once at module load: folding 300+ names on every keystroke
@@ -223,6 +222,10 @@ export default function SpellCatalogList({
   // that are already below, and « Voir 12 résultats » must not count them twice.
   const resultCount = useMemo(() => spheres.reduce((n, s) => n + s.count, 0), [spheres]);
   const filterCount = activeFilterCount(criteria);
+  // The header button counts the FACETS only: the query sits in plain sight in
+  // the search box next to it.
+  const facetCount = activeFilterCount({ ...criteria, query: '' }) + (favoritesOnly ? 1 : 0);
+  const inner = useMemo(() => inCardTheme(theme), [theme]);
   // Counted off the APPLIED criteria, so the button never promises a number the
   // list behind it is not showing yet.
   const resultLabel =
@@ -261,25 +264,41 @@ export default function SpellCatalogList({
 
   const caracValue = readings?.caracValue;
   const statut = readings?.statut;
+  // Each sphère is drawn as ONE card across virtualized cells: the header is
+  // its top, every row a slice with side borders, the last row its bottom.
   const renderItem = useCallback(
-    ({ item }: { item: Entry }) => (
-      <SpellRow
+    ({ item, index, section }: { item: Entry; index: number; section: SpellSection<Entry> }) => (
+      <View
+        style={[
+          styles.cardSlice,
+          { backgroundColor: theme.colors.surface, borderColor: theme.prophecy.border },
+          index === section.data.length - 1 && styles.cardBottom,
+        ]}>
+        <ThemeProvider theme={inner}>
+          <SpellRow
         entry={item}
         total={totals.get(item.preset.id)}
         caracValue={caracValue}
         statut={statut}
         owned={owned.has(item.preset.id)}
         enchanted={enchanted.has(item.preset.id)}
-        favorites={favorites}
-        onAdd={onAdd}
-      />
+            favorites={favorites}
+            onAdd={onAdd}
+          />
+        </ThemeProvider>
+      </View>
     ),
-    [onAdd, totals, caracValue, statut, owned, enchanted, favorites],
+    [onAdd, totals, caracValue, statut, owned, enchanted, favorites, theme, inner],
   );
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: SpellSection<Entry> }) => (
-      <View style={styles.sectionHeader}>
+      <View
+        style={[
+          styles.cardTop,
+          { backgroundColor: theme.colors.surface, borderColor: theme.prophecy.border },
+          section.data.length === 0 && styles.cardClosed,
+        ]}>
         <SectionHeader
           title={section.title}
           icon={section.key === FAVORITES_KEY ? 'star' : 'magic'}
@@ -289,7 +308,7 @@ export default function SpellCatalogList({
         />
       </View>
     ),
-    [collapsed, toggleSphere],
+    [collapsed, toggleSphere, theme],
   );
 
   const filterPanel = (props?: Partial<ComponentProps<typeof SpellFilterPanel>>) => (
@@ -332,7 +351,34 @@ export default function SpellCatalogList({
           // An element, not a component: an inline component type would remount
           // on every render and the Searchbar would lose focus mid-word.
           <View style={styles.header} onLayout={onHeaderLayout}>
-            {filterPanel()}
+            <View style={styles.searchRow}>
+              <Searchbar
+                // Short: it shares the row with the Filtres button.
+                placeholder="Rechercher"
+                value={criteria.query}
+                onChangeText={(v) => setCriteria({ ...criteria, query: v })}
+                icon={({ size, color }) => <Icon name="search" size={size} color={color} />}
+                style={styles.search}
+              />
+              {/* The facets live in the dialog: on a phone they took the whole
+                  first screen before a single sortilège showed. */}
+              <Button
+                mode="outlined"
+                icon={dsIcon('filter')}
+                onPress={() => setFilterDialog(true)}
+                accessibilityLabel={
+                  facetCount > 0 ? `Filtres, ${facetCount} actifs` : 'Filtres'
+                }>
+                {facetCount > 0 ? `Filtres (${facetCount})` : 'Filtres'}
+              </Button>
+            </View>
+            <ActiveSpellFilters
+              criteria={criteria}
+              onChange={setCriteria}
+              favoritesOnly={favoritesOnly}
+              onFavoritesOnly={favorites ? setFavoritesOnly : undefined}
+              count={resultCount}
+            />
             {onAdd ? (
               <CatalogCustomRow label="Sortilège personnalisé" onPress={() => onAdd()} />
             ) : null}
@@ -372,7 +418,10 @@ export default function SpellCatalogList({
             {resultLabel}
           </Button>
         }>
-        {filterPanel({ autoFocus: true })}
+        {/* From the FAB the header's search box is scrolled away, so the
+            dialog carries its own; from the header button it would be a
+            second box for the same query. */}
+        {filterPanel({ autoFocus: stuck, search: stuck })}
       </DsDialog>
     </CatalogScrollProvider>
   );
@@ -421,7 +470,6 @@ const SpellRow = React.memo(function SpellRow({
 
   return (
     <CatalogRow
-      icon="magic"
       name={p.data.name ?? ''}
       subtitle={sub}
       badge={owned ? 'Déjà ajouté' : enchanted ? 'Enchanté' : undefined}
@@ -444,8 +492,28 @@ const SpellRow = React.memo(function SpellRow({
 const styles = StyleSheet.create({
   // Bottom padding clears the FAB, so the last sortilège is still addable.
   container: { padding: 16, paddingBottom: 96 },
-  header: { gap: 16, marginBottom: 16 },
-  sectionHeader: { paddingTop: 16, paddingBottom: 10 },
+  header: { gap: 10, marginBottom: 6 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  search: { flex: 1, minWidth: 0 },
+  cardTop: {
+    marginTop: 10,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+  },
+  // Folded (or emptied by a filter): the header is the whole card.
+  cardClosed: { borderBottomWidth: 1, borderRadius: 12 },
+  cardSlice: { paddingHorizontal: 12, borderLeftWidth: 1, borderRightWidth: 1 },
+  cardBottom: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+    paddingBottom: 4,
+  },
   empty: { textAlign: 'center', marginTop: 8 },
 });
 

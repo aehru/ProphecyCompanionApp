@@ -1,20 +1,25 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Searchbar, Text } from 'react-native-paper';
+import { Chip, Searchbar, Text } from 'react-native-paper';
 
 import ChipSelect, { ChipMultiSelect } from '@/components/ui/chip-select';
 import FavoritesChip from '@/components/ui/favorites-chip';
 import Icon from '@/components/ui/icon';
 import SelectField from '@/components/ui/select-field';
 import {
+  DISCIPLINE_LABEL,
   DISCIPLINES,
   SPELL_TAG_GROUP,
   SPELL_TAG_GROUPS,
   SPELL_TAGS,
+  SPHERE_LABEL,
   SPHERES,
 } from '@/constants/prophecy';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { type SpellFilterCriteria } from '@/lib/spell-catalog-filter';
+
+/** How the rulebook writes a spell's niveau. */
+export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 const DISCIPLINE_OPTIONS = [
   { key: '', label: 'Toutes' },
@@ -48,6 +53,7 @@ export default function SpellFilterPanel({
   favoritesOnly,
   onFavoritesOnly,
   autoFocus,
+  search = true,
 }: {
   criteria: SpellFilterCriteria;
   onChange: (next: SpellFilterCriteria) => void;
@@ -63,6 +69,11 @@ export default function SpellFilterPanel({
   favoritesOnly?: boolean;
   onFavoritesOnly?: (next: boolean) => void;
   autoFocus?: boolean;
+  /**
+   * Whether the panel carries its own Searchbar. Off when the list header's
+   * search box is on screen right behind the dialog — two boxes for one query.
+   */
+  search?: boolean;
 }) {
   // Open when tags are already narrowing the list, so reopening the panel never
   // hides a filter that is currently in force.
@@ -83,13 +94,15 @@ export default function SpellFilterPanel({
 
   return (
     <View style={styles.panel}>
-      <Searchbar
-        placeholder="Rechercher un sortilège"
-        value={criteria.query}
-        onChangeText={(v) => set('query', v)}
-        autoFocus={autoFocus}
-        icon={({ size, color }) => <Icon name="search" size={size} color={color} />}
-      />
+      {search ? (
+        <Searchbar
+          placeholder="Rechercher un sortilège"
+          value={criteria.query}
+          onChangeText={(v) => set('query', v)}
+          autoFocus={autoFocus}
+          icon={({ size, color }) => <Icon name="search" size={size} color={color} />}
+        />
+      ) : null}
 
       {/* Discipline and niveau are few and short — chips, visible at a glance.
           The 9 spheres would be a wall of them, so that one stays a dropdown
@@ -157,7 +170,84 @@ export default function SpellFilterPanel({
   );
 }
 
+const TAG_LABEL: Record<string, string> = Object.fromEntries(
+  SPELL_TAGS.map((t) => [t.key, t.label]),
+);
+
+/**
+ * The facets currently in force, one closable chip each, plus the result count
+ * — what stays on screen once the panel itself moved into a dialog. A filter
+ * the player cannot see is a filter they forget, and an empty list then reads
+ * as « the catalogue has nothing » rather than « I narrowed it ».
+ *
+ * Renders nothing while no facet is set (the search box shows its own text).
+ */
+export function ActiveSpellFilters({
+  criteria,
+  onChange,
+  favoritesOnly,
+  onFavoritesOnly,
+  count,
+}: {
+  criteria: SpellFilterCriteria;
+  onChange: (next: SpellFilterCriteria) => void;
+  favoritesOnly?: boolean;
+  onFavoritesOnly?: (next: boolean) => void;
+  /** Matches in the list behind, already counted by the screen. */
+  count: number;
+}) {
+  const theme = useProphecyTheme();
+  const chips: { key: string; label: string; clear: () => void }[] = [];
+  if (favoritesOnly && onFavoritesOnly)
+    chips.push({ key: 'fav', label: 'Favoris', clear: () => onFavoritesOnly(false) });
+  if (criteria.sphere)
+    chips.push({
+      key: 'sphere',
+      label: SPHERE_LABEL[criteria.sphere] ?? criteria.sphere,
+      clear: () => onChange({ ...criteria, sphere: '' }),
+    });
+  if (criteria.discipline)
+    chips.push({
+      key: 'discipline',
+      label: DISCIPLINE_LABEL[criteria.discipline] ?? criteria.discipline,
+      clear: () => onChange({ ...criteria, discipline: '' }),
+    });
+  if (criteria.level)
+    chips.push({
+      key: 'level',
+      label: `Niveau ${ROMAN[Number(criteria.level) - 1] ?? criteria.level}`,
+      clear: () => onChange({ ...criteria, level: '' }),
+    });
+  for (const t of criteria.tags)
+    chips.push({
+      key: `tag-${t}`,
+      label: TAG_LABEL[t] ?? t,
+      clear: () => onChange({ ...criteria, tags: criteria.tags.filter((x) => x !== t) }),
+    });
+  if (chips.length === 0) return null;
+
+  return (
+    <View style={styles.active}>
+      {chips.map((c) => (
+        <Chip
+          key={c.key}
+          compact
+          onClose={c.clear}
+          closeIcon={({ size, color }) => <Icon name="close" size={size} color={color} />}
+          accessibilityLabel={`Retirer le filtre ${c.label}`}>
+          {c.label}
+        </Chip>
+      ))}
+      <Text style={[styles.count, { color: theme.colors.onSurfaceVariant }]}>
+        {count === 0 ? 'Aucun résultat' : count === 1 ? '1 résultat' : `${count} résultats`}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  active: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  count: { marginLeft: 'auto', fontSize: 12 },
   panel: { gap: 16 },
   // Wraps to one column on a phone, sits on one line once there is room.
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' },
