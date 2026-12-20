@@ -84,14 +84,19 @@ export function skillRollContext(skill: {
 export function weaponRollContext(
   weaponName: string,
   skill: WeaponSkillReading,
+  weaponId?: number,
 ): RollContext | null {
   if (skill.status !== 'ok') return null;
   const name = weaponName.trim();
   return {
     ...skillRollContext({ name: skill.name, total: skill.total, value: skill.value }),
     label: name === '' ? skill.name : name,
+    ...(weaponId != null && { source: weaponRollSource(weaponId) }),
   };
 }
+
+/** The `RollContext.source` of a weapon's attack roll, read back by « Dégâts ». */
+export const weaponRollSource = (weaponId: number) => `weapon:${weaponId}`;
 
 /**
  * Casting a spell: the score from `lib/spell-total`, read against the spell's
