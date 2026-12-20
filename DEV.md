@@ -214,7 +214,7 @@ src/
           index.tsx          #   Accueil: read-only dashboard (tendance rings, vitals, illustration)
           fiche.tsx           #   full sheet: caracs, initiative, santé, effets, armure/bouclier, ressources…
           skills.tsx         #   skills read view / live editor
-          weapons.tsx        #   Inventaire: argent + Armes/Armures/Boucliers/Objets sub-tabs
+          weapons.tsx        #   Inventaire: bourse + Combat/Équipement pages (Équipé / Dans le sac)
           magic.tsx           #   Réserve/Sortilèges/Enchantements sub-tabs
   components/                # reusable UI (forms, chips, bullets, triangle…)
     weapon-card.tsx / weapon-editor.tsx      # read summary / full editor (mirrored by armor-*, shield-*)

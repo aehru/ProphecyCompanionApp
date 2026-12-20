@@ -13,8 +13,9 @@ export type FieldChain = (key: string) => {
 };
 
 /**
- * The four Drac coin counts as numeric fields, chained to each other by the keyboard's "next" key. No chrome of its
- * own — the Inventaire's `<PurseLine>` opens it under its one-line summary.
+ * The four Drac coin counts as numeric fields, chained to each other by the
+ * keyboard's "next" key. No chrome of its own — the Inventaire's `<PurseLine>`
+ * opens it under its one-line summary.
  */
 export default function MoneySection({
   valueOf,

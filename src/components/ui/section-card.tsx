@@ -13,8 +13,7 @@ import { inCardTheme } from '@/theme/prophecyTheme';
  * {@link inCardTheme}: the surface ladder shifted one step, so the weapon,
  * spell and item cards inside stay distinct from the card holding them without
  * any of them knowing where they sit. Pass `icon` to add the DS
- * leading glyph; omit it for a plain title + rule. `helper` is a small trailing
- * note (e.g. an edit hint).
+ * leading glyph. `helper` is a small trailing note (e.g. an edit hint).
  *
  * Pass `collapsible` to turn the header into a disclosure — the same one
  * `SectionHeader` already draws for the spell catalogue's groups, so a folded
