@@ -68,7 +68,7 @@ export const TIPS: readonly Tip[] = [
     id: 'inventory-tabs',
     screen: 'inventory',
     title: 'Inventaire',
-    body: 'Armes, armures, boucliers et objets ont chacun leur onglet ; le bouton en bas à droite ajoute dans l’onglet affiché. Touchez le total d’une arme pour lancer son attaque.',
+    body: 'Combat regroupe armes, boucliers et manœuvres ; Équipement, armures et objets. Les boutons en bas à droite ajoutent dans l’onglet affiché. Touchez l’icône d’une armure, d’un bouclier ou d’un objet pour l’équiper, et le total d’une arme pour lancer son attaque.',
   },
   {
     id: 'roller-tendances',

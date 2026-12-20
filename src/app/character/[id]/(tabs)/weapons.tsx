@@ -6,20 +6,19 @@ import { Text, TextInput } from 'react-native-paper';
 
 import ArmorCard from '@/components/armor-card';
 import ItemCard from '@/components/item-card';
+import GearGroup from '@/components/inventory/gear-group';
+import PurseLine from '@/components/inventory/purse-line';
 import FavoriteManoeuvres from '@/components/manoeuvre/favorite-manoeuvres';
-import MoneySection from '@/components/fiche/money-section';
 import ShieldCard from '@/components/shield-card';
 import AppFab from '@/components/ui/app-fab';
 import { dsIcon } from '@/components/ui/icon';
 import { characterFallback } from '@/components/ui/character-gate';
-import Columns from '@/components/ui/columns';
-import EditableSection from '@/components/ui/editable-section';
 import TabPage from '@/components/ui/tab-page';
 import TabPager from '@/components/ui/tab-pager';
 import TipCard from '@/components/ui/tip-card';
 import WeaponCard from '@/components/weapon-card';
 import { MONEY } from '@/constants/prophecy';
-import type { Weapon } from '@/db/schema';
+import type { Armor, Item, Shield, Weapon } from '@/db/schema';
 import { useCharacterId } from '@/hooks/use-character-id';
 import { useCharacterState } from '@/hooks/use-character-state';
 import { useFieldChain } from '@/hooks/use-field-chain';
@@ -42,12 +41,12 @@ import { shieldsQuery } from '@/repositories/shields';
 import { skillsQuery } from '@/repositories/skills';
 import { weaponsQuery } from '@/repositories/weapons';
 
-const TABS = [
-  'Armes',
-  'Armures',
-  { full: 'Boucliers', short: 'Boucl.' },
-  'Objets',
-] as const;
+/**
+ * Two pages, by WHEN a player reaches for the gear rather than by what table it
+ * sits in: what is used in a fight (armes, boucliers, manœuvres) and what is
+ * carried (armures, objets). Each page leads with what is equipped.
+ */
+const TABS = ['Combat', 'Équipement'] as const;
 const MONEY_KEYS = MONEY.map((m) => m.key);
 
 export default function CharacterWeaponsScreen() {
@@ -57,7 +56,7 @@ export default function CharacterWeaponsScreen() {
   const [tab, setTab] = useState(0);
   const [itemQuery, setItemQuery] = useState('');
   const splitWidth = useSplitWidth();
-  // Keyboard "next" wiring for the ARGENT fields.
+  // Keyboard "next" wiring for the purse fields.
   const { numChain } = useFieldChain(MONEY_KEYS);
   // ensure: money (dracs) lives on actual_state, edited here.
   const { char, state, setState } = useCharacterState(numId, { ensure: true, reloadOnFocus: true });
@@ -118,85 +117,78 @@ export default function CharacterWeaponsScreen() {
     if (ctx) openRoller(withActionCumul(ctx, state?.initiativeUsage, 'atk'));
   };
 
-  // One page per category; each scrolls on its own under the pinned money card
-  // and tab strip, and a horizontal swipe moves between them.
+  const weaponRow = (w: Weapon) => (
+    <WeaponCard
+      key={`w${w.id}`}
+      weapon={applyWeaponBonus(w, effectList)}
+      caracValue={(k) => rec[k] ?? 0}
+      caracModifier={caracModifier}
+      skill={skillOf(w)}
+      enchanted={isEnchanted('weapon', w.id)}
+      onRoll={() => rollWeapon(w)}
+    />
+  );
+  const shieldRow = (sh: Shield) => (
+    <ShieldCard
+      key={`s${sh.id}`}
+      shield={applyShieldBonus(sh, effectList)}
+      caracValue={(k) => rec[k] ?? 0}
+      caracModifier={caracModifier}
+      enchanted={isEnchanted('shield', sh.id)}
+    />
+  );
+  const armorRow = (a: Armor) => (
+    <ArmorCard
+      key={`a${a.id}`}
+      armor={a}
+      caracValue={(k) => rec[k] ?? 0}
+      enchanted={isEnchanted('armor', a.id)}
+    />
+  );
+  const itemRow = (it: Item) => (
+    <ItemCard key={`i${it.id}`} item={it} enchanted={isEnchanted('item', it.id)} />
+  );
+  const empty = (text: string) => (
+    <Text style={{ color: theme.colors.onSurfaceVariant }}>{text}</Text>
+  );
+
   const renderPage = (index: number) => {
     if (index === 0) {
       return (
         <TabPage>
-          {list.length === 0 ? (
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>
-              Aucune arme. Ajoutez-en une avec le bouton « Arme ».
-            </Text>
-          ) : (
-            <Columns gap={10}>
-              {list.map((w) => (
-                <WeaponCard
-                  key={w.id}
-                  weapon={applyWeaponBonus(w, effectList)}
-                  caracValue={(k) => rec[k] ?? 0}
-                  caracModifier={caracModifier}
-                  skill={skillOf(w)}
-                  enchanted={isEnchanted('weapon', w.id)}
-                  onRoll={() => rollWeapon(w)}
-                />
-              ))}
-            </Columns>
-          )}
-          {/* Under the weapons: what a player does WITH them, starred from the
-              catalogue. One column on purpose — it is a list of rows. */}
+          {list.length + shieldList.length === 0
+            ? empty('Aucune arme ni bouclier. Ajoutez-en avec les boutons en bas.')
+            : null}
+          <GearGroup title="Équipé">
+            {[
+              ...list.filter((w) => w.equippedHand != null).map(weaponRow),
+              ...shieldList.filter((sh) => sh.equipped).map(shieldRow),
+            ]}
+          </GearGroup>
+          <GearGroup title="Dans le sac">
+            {[
+              ...list.filter((w) => w.equippedHand == null).map(weaponRow),
+              ...shieldList.filter((sh) => !sh.equipped).map(shieldRow),
+            ]}
+          </GearGroup>
+          {/* What a player does WITH the weapons, starred from the catalogue. */}
           <FavoriteManoeuvres characterId={numId} />
-        </TabPage>
-      );
-    }
-    if (index === 1) {
-      return (
-        <TabPage>
-          {armorList.length === 0 ? (
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>
-              Aucune armure. Ajoutez-en une avec le bouton « Armure ».
-            </Text>
-          ) : (
-            <Columns gap={10}>
-              {armorList.map((a) => (
-                <ArmorCard
-                  key={a.id}
-                  armor={a}
-                  caracValue={(k) => rec[k] ?? 0}
-                  enchanted={isEnchanted('armor', a.id)}
-                />
-              ))}
-            </Columns>
-          )}
-        </TabPage>
-      );
-    }
-    if (index === 2) {
-      return (
-        <TabPage>
-          {shieldList.length === 0 ? (
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>
-              Aucun bouclier. Ajoutez-en un avec le bouton « Bouclier ».
-            </Text>
-          ) : (
-            <Columns gap={10}>
-              {shieldList.map((s) => (
-                <ShieldCard
-                  key={s.id}
-                  shield={applyShieldBonus(s, effectList)}
-                  caracValue={(k) => rec[k] ?? 0}
-                  caracModifier={caracModifier}
-                  enchanted={isEnchanted('shield', s.id)}
-                />
-              ))}
-            </Columns>
-          )}
         </TabPage>
       );
     }
     return (
       <TabPage>
-        {/* Search scrolls with the list, as before. */}
+        {armorList.length + itemList.length === 0
+          ? empty('Aucune armure ni objet. Ajoutez-en avec les boutons en bas.')
+          : null}
+        <GearGroup title="Équipé">
+          {[
+            ...armorList.filter((a) => a.equipped).map(armorRow),
+            ...itemList.filter((it) => it.equipped).map(itemRow),
+          ]}
+        </GearGroup>
+        {/* The search only narrows the sac: what is equipped is a handful of
+            rows and stays in view. */}
         {itemList.length > 0 ? (
           <TextInput
             mode="outlined"
@@ -212,71 +204,63 @@ export default function CharacterWeaponsScreen() {
             autoCorrect={false}
           />
         ) : null}
-        {itemList.length === 0 ? (
-          <Text style={{ color: theme.colors.onSurfaceVariant }}>
-            Aucun objet. Ajoutez-en un avec le bouton « Objet ».
-          </Text>
-        ) : filteredItems.length === 0 ? (
-          <Text style={{ color: theme.colors.onSurfaceVariant }}>
-            Aucun objet ne correspond à « {itemQuery} ».
-          </Text>
-        ) : (
-          <Columns gap={10}>
-            {filteredItems.map((it) => (
-              <ItemCard key={it.id} item={it} enchanted={isEnchanted('item', it.id)} />
-            ))}
-          </Columns>
-        )}
+        <GearGroup title="Dans le sac">
+          {[
+            ...armorList.filter((a) => !a.equipped).map(armorRow),
+            ...filteredItems.filter((it) => !it.equipped).map(itemRow),
+          ]}
+        </GearGroup>
+        {itemList.length > 0 && itemQuery.trim() !== '' && filteredItems.length === 0
+          ? empty(`Aucun objet ne correspond à « ${itemQuery} ».`)
+          : null}
       </TabPage>
     );
   };
 
   return (
     <View style={styles.root}>
-      {/* Money is pinned: it belongs to the whole inventory rather than to one
-          category, and it is what a player checks mid-trade. */}
+      {/* The purse is pinned: it belongs to the whole inventory rather than to
+          one page, and it is what a player checks mid-trade. */}
       <View style={[styles.money, splitWidth]}>
-        <EditableSection title="ARGENT" icon="coin">
-          {(editing) => (
-            <MoneySection
-              valueOf={(k) => String(stRec[k] ?? 0)}
-              onChange={(k, t) => setStateValue(k, Number(t) || 0)}
-              chain={numChain}
-              editing={editing}
-            />
-          )}
-        </EditableSection>
-        <View style={styles.tip}>
-          <TipCard screen="inventory" />
-        </View>
+        <PurseLine
+          valueOf={(k) => String(stRec[k] ?? 0)}
+          onChange={(k, t) => setStateValue(k, Number(t) || 0)}
+          chain={numChain}
+        />
+        <TipCard screen="inventory" />
       </View>
 
       <TabPager labels={TABS} active={tab} onChange={setTab} renderPage={renderPage} />
 
+      {/* Two kinds of gear per page: the more frequent one is the primary FAB,
+          the other stacked above it in the secondary weight. */}
       {tab === 0 ? (
-        <AppFab
-          icon={dsIcon('sword')}
-          onPress={() => router.push(`/character/${numId}/weapon/catalog`)}
-        />
-      ) : null}
-      {tab === 1 ? (
-        <AppFab
-          icon="shield-plus"
-          onPress={() => router.push(`/character/${numId}/armor/catalog`)}
-        />
-      ) : null}
-      {tab === 2 ? (
-        <AppFab
-          icon="shield-sword"
-          onPress={() => router.push(`/character/${numId}/shield/catalog`)}
-        />
-      ) : null}
-      {tab === 3 ? (
-        <AppFab
-          icon={dsIcon('backpack')}
-          onPress={() => detachWrite('items', createItem(numId), { characterId: numId })}
-        />
-      ) : null}
+        <>
+          <AppFab
+            icon="shield-sword"
+            variant="secondary"
+            offset={72}
+            onPress={() => router.push(`/character/${numId}/shield/catalog`)}
+          />
+          <AppFab
+            icon={dsIcon('sword')}
+            onPress={() => router.push(`/character/${numId}/weapon/catalog`)}
+          />
+        </>
+      ) : (
+        <>
+          <AppFab
+            icon="shield-plus"
+            variant="secondary"
+            offset={72}
+            onPress={() => router.push(`/character/${numId}/armor/catalog`)}
+          />
+          <AppFab
+            icon={dsIcon('backpack')}
+            onPress={() => detachWrite('items', createItem(numId), { characterId: numId })}
+          />
+        </>
+      )}
     </View>
   );
 }
@@ -284,6 +268,5 @@ export default function CharacterWeaponsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   // Matches the pages' own padding, minus the bottom (the strip follows).
-  money: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 },
-  tip: { marginTop: 12 },
+  money: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 4, gap: 4 },
 });
