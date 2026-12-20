@@ -88,7 +88,7 @@ function ArmorSummary({
               borderWidth: prereqUnmet ? 1.5 : 1,
             },
           ]}>
-          <Icon name="shield" size={22} color={tileColor} />
+          <Icon name="armor" size={22} color={tileColor} />
         </Pressable>
         <View style={styles.itemMain}>
           <View style={styles.nameRow}>

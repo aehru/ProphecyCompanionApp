@@ -250,7 +250,7 @@ export default function CharacterWeaponsScreen() {
       ) : (
         <>
           <AppFab
-            icon="shield-plus"
+            icon={dsIcon('armor')}
             variant="secondary"
             offset={72}
             onPress={() => router.push(`/character/${numId}/armor/catalog`)}
