@@ -17,6 +17,7 @@ import TabPage from '@/components/ui/tab-page';
 import TabPager from '@/components/ui/tab-pager';
 import TipCard from '@/components/ui/tip-card';
 import WeaponCard from '@/components/weapon-card';
+import { useWeaponDamage } from '@/components/weapon-damage-dialog';
 import { weaponAttack } from '@/components/weapon-list';
 import { MONEY } from '@/constants/prophecy';
 import type { Armor, Item, Shield, Weapon } from '@/db/schema';
@@ -69,6 +70,7 @@ export default function CharacterWeaponsScreen() {
   const { data: enchants } = useLiveQuery(enchantsQuery(numId), [numId]);
   // Skills: a weapon's attack total is its linked compétence's total.
   const { data: skills } = useLiveQuery(skillsQuery(numId), [numId]);
+  const damage = useWeaponDamage();
 
   const fallback = characterFallback(char);
   if (fallback || !char) return fallback;
@@ -99,6 +101,7 @@ export default function CharacterWeaponsScreen() {
     attributs: rec,
     wound: woundMalus(stRec, effectList),
     usage: state?.initiativeUsage,
+    damage,
   });
 
   const weaponRow = (w: Weapon) => (
@@ -215,6 +218,7 @@ export default function CharacterWeaponsScreen() {
       </View>
 
       <TabPager labels={TABS} active={tab} onChange={setTab} renderPage={renderPage} />
+      {damage.dialog}
 
       {/* Two kinds of gear per page: the more frequent one is the primary FAB,
           the other stacked above it in the secondary weight. */}

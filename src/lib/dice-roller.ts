@@ -1,3 +1,4 @@
+import type { IconName } from '@/components/ui/icon';
 import type { RollContext } from '@/lib/roll';
 
 /**
@@ -30,7 +31,7 @@ const DEFAULT_SIDES = 10;
  * card. A callback rather than a route: the next dialog belongs to the screen
  * that opened the roller, and only that screen knows how to open it.
  */
-export type RollerNext = { label: string; run: () => void };
+export type RollerNext = { label: string; run: () => void; icon?: IconName };
 
 /** An open roller: the context it was opened against, and the current die size. */
 export type RollerRequest = {

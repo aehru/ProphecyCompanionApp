@@ -70,13 +70,12 @@ export default function SpellBook({
 
   const criteria = useMemo(() => ({ ...NO_FILTERS, query: applied }), [applied]);
 
-  // A search that found three sortilèges must not hide them behind a header
-  // folded ten minutes ago — so a query suspends the folds rather than clearing
-  // them, and they come back when the field does.
+  // Sectioned with nothing folded: folding is applied at render (`isOpen`), so a
+  // fold does not re-section the book, and a heading that stops being foldable
+  // cannot stay stuck closed.
   const sections = useMemo(
-    () =>
-      buildSpellSections(index, SPHERES, criteria, searching ? NONE_COLLAPSED : collapsed),
-    [index, criteria, searching, collapsed],
+    () => buildSpellSections(index, SPHERES, criteria, NONE_COLLAPSED),
+    [index, criteria],
   );
 
   /**
@@ -102,6 +101,10 @@ export default function SpellBook({
   // Folding the only heading a character has just hides their whole spellbook.
   const headings = sections.length + (starred.length > 0 ? 1 : 0);
   const foldable = !searching && headings > 1;
+  // A search that found three sortilèges must not hide them behind a header
+  // folded ten minutes ago — so a query suspends the folds rather than clearing
+  // them, and they come back when the field does.
+  const isOpen = (key: string) => !foldable || !collapsed.has(key);
 
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -130,9 +133,9 @@ export default function SpellBook({
             title="Favoris"
             icon="star"
             count={starred.length}
-            open={searching || !collapsed.has(FAVORITES_KEY)}
+            open={isOpen(FAVORITES_KEY)}
             onToggle={foldable ? () => toggle(FAVORITES_KEY) : undefined}>
-            <Rows>{starred.map((e) => card(e.spell))}</Rows>
+            {isOpen(FAVORITES_KEY) ? <Rows>{starred.map((e) => card(e.spell))}</Rows> : null}
           </FoldSection>
         ) : null}
 
@@ -151,9 +154,9 @@ export default function SpellBook({
               title={s.title}
               icon="magic"
               count={s.count}
-              open={searching || !collapsed.has(s.key)}
+              open={isOpen(s.key)}
               onToggle={foldable ? () => toggle(s.key) : undefined}>
-              <Rows>{s.data.map((e) => card(e.spell))}</Rows>
+              {isOpen(s.key) ? <Rows>{s.data.map((e) => card(e.spell))}</Rows> : null}
             </FoldSection>
           ))
         )}

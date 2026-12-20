@@ -17,6 +17,7 @@ import Section from '@/components/campaign/sheet-section';
 import ShieldCard from '@/components/shield-card';
 import SpellCard from '@/components/spell-card';
 import WeaponCard from '@/components/weapon-card';
+import { useWeaponDamage } from '@/components/weapon-damage-dialog';
 import type { Character, Weapon } from '@/db/schema';
 import { openRoller } from '@/lib/dice-roller';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
@@ -62,6 +63,7 @@ function GearBody({ char }: { char: Character }) {
   // Local rows again: an NPC's attack total needs its compétences, which the
   // wire projection would carry but the GM's own characters never travel.
   const { data: skills } = useLiveQuery(skillsQuery(localId), [localId]);
+  const damage = useWeaponDamage();
 
   const weaponList = weapons ?? [];
   const armorList = armors ?? [];
@@ -101,8 +103,13 @@ function GearBody({ char }: { char: Character }) {
   // living in this device's DB, so it is the same roll the player's Inventaire
   // makes. A weapon with no compétence linked has no total and stays unrollable.
   const rollWeapon = (w: Weapon) => {
-    const ctx = weaponRollContext(w.name, skillOf(w));
-    if (ctx) openRoller(withActionCumul(ctx, stateRows?.[0]?.initiativeUsage, 'atk'));
+    const ctx = weaponRollContext(w.name, skillOf(w), w.id);
+    if (ctx) {
+      openRoller(
+        withActionCumul(ctx, stateRows?.[0]?.initiativeUsage, 'atk'),
+        damage.followUp(applyWeaponBonus(w, effectList), { carac: caracValue, caracModifier }),
+      );
+    }
   };
 
   return (
@@ -175,6 +182,7 @@ function GearBody({ char }: { char: Character }) {
           </View>
         </Section>
       ) : null}
+      {damage.dialog}
     </>
   );
 }

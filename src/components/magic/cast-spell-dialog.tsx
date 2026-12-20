@@ -244,7 +244,7 @@ export default function CastSpellDialog({
 }
 
 /** A read-only figure beside the result field; `accent` rings the one that matters. */
-function Tile({ label, value, accent = false }: { label: string; value: number | string; accent?: boolean }) {
+export function Tile({ label, value, accent = false }: { label: string; value: number | string; accent?: boolean }) {
   const theme = useProphecyTheme();
   return (
     <View

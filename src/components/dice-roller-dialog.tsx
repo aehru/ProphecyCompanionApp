@@ -240,7 +240,7 @@ export default function DiceRollerDialog({
         // Outlined: « Lancer » stays the dialog's one filled button.
         <Button
           mode="outlined"
-          icon={dsIcon('magic')}
+          icon={dsIcon(next.icon ?? 'magic')}
           onPress={() => {
             // The total is already remembered (the effect above ran on the
             // result's render), so the next dialog opens on it.

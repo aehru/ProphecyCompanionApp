@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCombatBlocks, parseCombatBlocks } from '@/lib/combat-blocks';
+import { defaultCombatBlocks, parseCombatBlocks, toggleCombatBlock } from '@/lib/combat-blocks';
 
 describe('combat blocks', () => {
   it('hides Magie only for a character with no spell and no réserve', () => {
@@ -19,5 +19,14 @@ describe('combat blocks', () => {
     expect('bogus' in parsed).toBe(false);
     expect(parseCombatBlocks('not json', d)).toEqual(d);
     expect(parseCombatBlocks(null, d)).toEqual(d);
+  });
+
+  it('stores only the tapped block, so the others keep following their default', () => {
+    const raw = toggleCombatBlock(null, 'weapons', true);
+    expect(JSON.parse(raw)).toEqual({ weapons: false });
+    // A spell learnt later still brings Magie back.
+    const later = parseCombatBlocks(raw, defaultCombatBlocks({ knownSpells: 1, reserveMax: 0 }));
+    expect(later).toMatchObject({ magic: true, weapons: false });
+    expect(JSON.parse(toggleCombatBlock(raw, 'effects', true))).toEqual({ weapons: false, effects: false });
   });
 });
