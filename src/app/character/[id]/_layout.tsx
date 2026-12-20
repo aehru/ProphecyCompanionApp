@@ -19,6 +19,8 @@ export default function CharacterLayout() {
         headerRight: () => <DiceRollerButton />,
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* Full screen, not a modal: a fight lasts, and leaving it ends it. */}
+      <Stack.Screen name="combat" options={{ title: 'Combat' }} />
       <Stack.Screen
         name="weapon/catalog"
         options={{

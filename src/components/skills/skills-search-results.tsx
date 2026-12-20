@@ -13,8 +13,10 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import type { SkillLineData } from '@/components/campaign/skill-groups-view';
 import SkillsReadPage from '@/components/skills/skills-read-page';
 import type { Skill } from '@/db/schema';
+import type { Favorites } from '@/hooks/use-favorites';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { useSkillGroups } from '@/hooks/use-skill-groups';
 import type { ModifierSource } from '@/lib/modifiers';
@@ -25,12 +27,16 @@ export default function SkillsSearchResults({
   effects,
   wound,
   query,
+  onRoll,
+  pins,
 }: {
   skills: Skill[];
   attributs: Record<string, number>;
   effects: ModifierSource[];
   wound: number;
   query: string;
+  onRoll?: (skill: SkillLineData) => void;
+  pins?: Favorites;
 }) {
   const theme = useProphecyTheme();
   const groups = useSkillGroups({ skills, attributs, effects, wound, query });
@@ -45,7 +51,14 @@ export default function SkillsSearchResults({
   return (
     <>
       {groups.map((g) => (
-        <SkillsReadPage key={g.key} group={g} attrVal={g.attrVal} title={g.label} />
+        <SkillsReadPage
+          key={g.key}
+          group={g}
+          attrVal={g.attrVal}
+          title={g.label}
+          onRoll={onRoll}
+          pins={pins}
+        />
       ))}
     </>
   );

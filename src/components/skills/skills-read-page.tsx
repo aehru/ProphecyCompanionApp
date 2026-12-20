@@ -17,6 +17,7 @@ import {
   type SkillLineData,
 } from '@/components/campaign/skill-groups-view';
 import SectionCard from '@/components/ui/section-card';
+import type { Favorites } from '@/hooks/use-favorites';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import type { SkillGroup } from '@/lib/skill-groups';
 
@@ -25,6 +26,7 @@ export default function SkillsReadPage({
   attrVal,
   title,
   onRoll,
+  pins,
 }: {
   /** The attribut's group, or undefined when nothing is trained in it. */
   group?: SkillGroup;
@@ -34,6 +36,8 @@ export default function SkillsReadPage({
   title?: string;
   /** Tapping a TOT rolls against it. Absent on a read-only reading. */
   onRoll?: (skill: SkillLineData) => void;
+  /** Adds the « épingler au combat » star on each row (the combat screen). */
+  pins?: Favorites;
 }) {
   const theme = useProphecyTheme();
 
@@ -55,7 +59,7 @@ export default function SkillsReadPage({
       )}
 
       {group ? (
-        <SkillRows group={group} density="comfortable" onRoll={onRoll} />
+        <SkillRows group={group} density="comfortable" onRoll={onRoll} pins={pins} />
       ) : (
         <Text style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>
           Aucune compétence.

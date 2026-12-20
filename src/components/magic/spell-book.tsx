@@ -10,8 +10,6 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Searchbar, Text } from 'react-native-paper';
 
-import CastSpellDialog from '@/components/magic/cast-spell-dialog';
-import SpellCard from '@/components/spell-card';
 import Columns from '@/components/ui/columns';
 import Icon from '@/components/ui/icon';
 import { SectionHeader } from '@/components/ui/section-card';
@@ -20,9 +18,8 @@ import { SPHERES } from '@/constants/prophecy';
 import type { Spell } from '@/db/schema';
 import { useSplitWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
+import { useSpellCasting } from '@/hooks/use-spell-casting';
 import type { SpellReadings } from '@/hooks/use-spell-total';
-import { openRoller } from '@/lib/dice-roller';
-import { spellRollContext } from '@/lib/roll-context';
 import { buildSpellSections, compareSpellEntries, NO_FILTERS } from '@/lib/spell-catalog-filter';
 import { foldQuery } from '@/lib/text-fold';
 
@@ -45,8 +42,7 @@ export default function SpellBook({
 }) {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE_COLLAPSED);
-  // The spell « Lancer le sort » is open on; one dialog for the whole book.
-  const [casting, setCasting] = useState<Spell | null>(null);
+  const { card, dialog } = useSpellCasting(readings);
   // Re-sectioning is the expensive half of a keystroke; the field stays live.
   const applied = useDeferredValue(query);
   const searching = applied.trim() !== '';
@@ -115,30 +111,6 @@ export default function SpellBook({
       return next;
     });
 
-  const { totalFor, caracValue, statut } = readings;
-  const castTotal = casting ? totalFor(casting) : null;
-  const card = (s: Spell) => {
-    // Once per card: the badge shows this score and the roll uses it, and the
-    // two must not drift apart.
-    const total = totalFor(s);
-    return (
-      <SpellCard
-        key={s.id}
-        spell={s}
-        total={total}
-        caracValue={caracValue}
-        onRoll={() =>
-          openRoller(
-            spellRollContext(s, total),
-            // The roller remembers the total, so the cast dialog opens on it.
-            total ? { label: 'Lancer le sort', run: () => setCasting(s) } : undefined,
-          )
-        }
-        onCast={total ? () => setCasting(s) : undefined}
-      />
-    );
-  };
-
   return (
     <View style={styles.root}>
       {/* Outside the TabPage on purpose: the page owns the scroll, so anything
@@ -192,16 +164,7 @@ export default function SpellBook({
           ))
         )}
       </TabPage>
-      {casting && castTotal ? (
-        <CastSpellDialog
-          key={casting.id}
-          spell={casting}
-          total={castTotal}
-          caracValue={caracValue}
-          statut={statut}
-          onDismiss={() => setCasting(null)}
-        />
-      ) : null}
+      {dialog}
     </View>
   );
 }

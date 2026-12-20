@@ -4,7 +4,6 @@ import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, IconButton } from 'react-native-paper';
 
-import type { SkillLineData } from '@/components/campaign/skill-groups-view';
 import AddSkillDialog from '@/components/skills/add-skill-dialog';
 import SkillsEditList from '@/components/skills/skills-edit-list';
 import SkillsReadPage from '@/components/skills/skills-read-page';
@@ -20,14 +19,12 @@ import TipCard from '@/components/ui/tip-card';
 import { ATTRIBUTS } from '@/constants/prophecy';
 import type { Skill } from '@/db/schema';
 import { useCharacterId } from '@/hooks/use-character-id';
-import { openRoller } from '@/lib/dice-roller';
 import { useEditToggle } from '@/hooks/use-edit-toggle';
 import { useSkillGroups } from '@/hooks/use-skill-groups';
+import { useSkillRoll } from '@/hooks/use-skill-roll';
 import { useSkillsDraft } from '@/hooks/use-skills-draft';
 import { asNumRecord } from '@/lib/character-values';
 import { woundMalus } from '@/lib/modifiers';
-import { isDodgeSkill, withActionCumul } from '@/lib/action-cumul';
-import { skillRollContext } from '@/lib/roll-context';
 import type { SkillScope } from '@/lib/skill-grouping';
 import { actualStateQuery } from '@/repositories/actual-state';
 import { characterQuery } from '@/repositories/characters';
@@ -95,19 +92,8 @@ export default function CharacterSkillsScreen() {
     wound,
   });
 
-  // Tapping a TOT rolls against that skill — see lib/roll-context for why the
-  // total and the confirmation number are not the same one.
-  // An Esquive past the first défense this turn carries the cumul.
-  const usage = state?.initiativeUsage;
-  const rollSkill = useCallback(
-    (skill: SkillLineData) =>
-      openRoller(
-        isDodgeSkill(skill.name)
-          ? withActionCumul(skillRollContext(skill), usage, 'def')
-          : skillRollContext(skill),
-      ),
-    [usage],
-  );
+  // Tapping a TOT rolls against that skill (Esquive carries the cumul).
+  const rollSkill = useSkillRoll(state?.initiativeUsage);
 
   const clearFocus = useCallback(() => setPendingFocus(null), []);
   const closeSearch = useCallback(() => {

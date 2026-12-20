@@ -2,8 +2,10 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { IconButton } from 'react-native-paper';
 
+import CombatButton from '@/components/combat/combat-button';
 import DiceRollerButton from '@/components/dice-roller-button';
 import { dsIcon } from '@/components/ui/icon';
 import { useCharacterId } from '@/hooks/use-character-id';
@@ -40,7 +42,12 @@ export default function CharacterTabsLayout() {
         // The dice roller reaches every tab from here. The Fiche replaces this
         // with its own `setOptions` (sheet pencil) and re-adds the button there
         // — a screen-level headerRight overrides this one wholesale.
-        headerRight: () => <DiceRollerButton />,
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <CombatButton characterId={numId} />
+            <DiceRollerButton />
+          </View>
+        ),
       }}>
       <Tabs.Screen
         name="index"

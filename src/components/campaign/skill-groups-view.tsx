@@ -11,9 +11,10 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text, Tooltip } from 'react-native-paper';
+import { IconButton, Text, Tooltip } from 'react-native-paper';
 
-import Icon, { type IconName } from '@/components/ui/icon';
+import Icon, { dsIcon, type IconName } from '@/components/ui/icon';
+import type { Favorites } from '@/hooks/use-favorites';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { fmtSignedMod } from '@/lib/modifiers';
 import type { SkillGroup } from '@/lib/skill-groups';
@@ -73,16 +74,20 @@ export type SkillLineData = SkillGroup['skills'][number];
  *
  * `onRoll` turns the TOT badge into a roll target. Optional because this file is
  * shared with the GM's reading of someone else's character, where a total is a
- * number to read and not a die to throw.
+ * number to read and not a die to throw. `pins` adds a trailing star that pins
+ * the skill to the combat screen (`favorites` kind `skill`, keyed on
+ * `skillName`).
  */
 export function SkillRows({
   group: g,
   density = 'compact',
   onRoll,
+  pins,
 }: {
   group: SkillGroup;
   density?: SkillDensity;
   onRoll?: (skill: SkillLineData) => void;
+  pins?: Favorites;
 }) {
   const theme = useProphecyTheme();
   // The player's tab splits its rows with hairlines instead of a gap: a long
@@ -106,7 +111,7 @@ export function SkillRows({
   return (
     <View style={{ gap: SCALE[density].rowGap }}>
       {g.skills.map((s) => (
-        <SkillLine key={s.key} skill={s} color={g.color} density={density} onRoll={onRoll} />
+        <SkillLine key={s.key} skill={s} color={g.color} density={density} onRoll={onRoll} pins={pins} />
       ))}
     </View>
   );
@@ -190,14 +195,17 @@ function SkillLine({
   color,
   density,
   onRoll,
+  pins,
 }: {
   skill: SkillLineData;
   color: string;
   density: SkillDensity;
   onRoll?: (skill: SkillLineData) => void;
+  pins?: Favorites;
 }) {
   const theme = useProphecyTheme();
   const sc = SCALE[density];
+  const pinned = pins?.ids.has(s.skillName) ?? false;
   return (
     <View style={[styles.skillRow, s.isSpec && styles.skillRowSpec]}>
       <Text
@@ -265,6 +273,16 @@ function SkillLine({
             {s.total}
           </Text>
         </Pressable>
+        {pins ? (
+          <IconButton
+            icon={dsIcon(pinned ? 'starFilled' : 'star')}
+            iconColor={pinned ? theme.colors.primary : theme.colors.onSurfaceVariant}
+            size={18}
+            style={styles.pin}
+            accessibilityLabel={pinned ? `Retirer ${s.name} du combat` : `Épingler ${s.name} au combat`}
+            onPress={() => pins.toggle(s.skillName)}
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -280,5 +298,6 @@ const styles = StyleSheet.create({
   dividedRow: { paddingVertical: 5 },
   skillVals: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   legendCell: { alignItems: 'center' },
+  pin: { margin: 0 },
   totalBadge: { borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, minWidth: 18, alignItems: 'center' },
 });

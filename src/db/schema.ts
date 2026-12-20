@@ -957,7 +957,11 @@ export const gmNotes = sqliteTable('gm_notes', {
 // keeps one (the catalogue is reference — see ManoeuvrePreset).
 // `favor` stars only « Maison » Faveurs: a rulebook one is granted by the Lien
 // alone, while a house one is held by the Élus who opted into it.
-export const CATALOG_KINDS = ['spell', 'weapon', 'armor', 'shield', 'trait', 'manoeuvre', 'favor'] as const;
+// `skill` is the one non-catalogue kind: a compétence pinned to the combat
+// screen, `preset_id` holding its `skills.name` (name-keyed, like `skill:<name>`
+// effect targets). Like the manœuvres, a pin on a skill the sheet no longer
+// carries is simply not shown.
+export const CATALOG_KINDS = ['spell', 'weapon', 'armor', 'shield', 'trait', 'manoeuvre', 'favor', 'skill'] as const;
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
 /**

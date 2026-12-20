@@ -17,21 +17,18 @@ import TabPage from '@/components/ui/tab-page';
 import TabPager from '@/components/ui/tab-pager';
 import TipCard from '@/components/ui/tip-card';
 import WeaponCard from '@/components/weapon-card';
+import { weaponAttack } from '@/components/weapon-list';
 import { MONEY } from '@/constants/prophecy';
 import type { Armor, Item, Shield, Weapon } from '@/db/schema';
 import { useCharacterId } from '@/hooks/use-character-id';
 import { useCharacterState } from '@/hooks/use-character-state';
 import { useFieldChain } from '@/hooks/use-field-chain';
 import { useInPlayWriters } from '@/hooks/use-in-play-writers';
-import { openRoller } from '@/lib/dice-roller';
 import { useSplitWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { asNumRecord } from '@/lib/character-values';
-import { applyShieldBonus, applyWeaponBonus, withHitBonus } from '@/lib/gear-bonus';
-import { damageModifier, woundMalus } from '@/lib/modifiers';
-import { withActionCumul } from '@/lib/action-cumul';
-import { weaponRollContext } from '@/lib/roll-context';
-import { weaponSkillReading } from '@/lib/weapon-skill';
+import { applyShieldBonus, applyWeaponBonus } from '@/lib/gear-bonus';
+import { woundMalus } from '@/lib/modifiers';
 import { armorQuery } from '@/repositories/armor';
 import { enchantsQuery } from '@/repositories/enchants';
 import { effectsQuery } from '@/repositories/effects';
@@ -93,29 +90,16 @@ export default function CharacterWeaponsScreen() {
   const isEnchanted = (kind: 'weapon' | 'armor' | 'shield' | 'item', id: number) =>
     enchantedKeys.has(`${kind}:${id}`);
   const stRec = asNumRecord(state);
-  // The wound malus hits the attack roll (skillOf), never the damage: a damage
-  // formula's carac only folds in the temporary effects, before the multiplier.
   const effectList = effects ?? [];
-  const wound = woundMalus(stRec, effectList);
-  const skillList = skills ?? [];
-  const caracModifier = (caracKey: string) => damageModifier(caracKey, effectList);
-
-  // One place that knows what a weapon's compétence resolves against — the card
-  // reads it and the roll re-reads it, and the two must not drift apart.
-  const skillOf = (w: Weapon) =>
-    withHitBonus(
-      weaponSkillReading(w.skillName, skillList, rec, effectList, wound),
-      applyWeaponBonus(w, effectList).hitBonus,
-    );
-
-  // An attack is its compétence's roll. Nothing happens when the weapon has no
-  // compétence linked, or names one that no longer exists — the card already
-  // says so, and there is no total to roll (see lib/roll-context).
-  const rollWeapon = (w: Weapon) => {
-    const ctx = weaponRollContext(w.name, skillOf(w));
-    // Past the first attack this turn, the cumul raises the Difficulté.
-    if (ctx) openRoller(withActionCumul(ctx, state?.initiativeUsage, 'atk'));
-  };
+  // Shared with the combat screen's weapon list: the card and the roll read the
+  // same compétence, wound and cumul.
+  const { skillOf, rollWeapon, caracModifier } = weaponAttack({
+    skills: skills ?? [],
+    effects: effectList,
+    attributs: rec,
+    wound: woundMalus(stRec, effectList),
+    usage: state?.initiativeUsage,
+  });
 
   const weaponRow = (w: Weapon) => (
     <WeaponCard
