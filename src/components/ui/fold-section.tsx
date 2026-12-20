@@ -28,7 +28,8 @@ export default function FoldSection({
   icon?: IconName;
   count?: number;
   open: boolean;
-  onToggle: () => void;
+  /** Omit for a heading that cannot fold (the only section on the page). */
+  onToggle?: () => void;
   children: React.ReactNode;
 }) {
   const theme = useProphecyTheme();

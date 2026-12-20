@@ -10,9 +10,8 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Searchbar, Text } from 'react-native-paper';
 
-import Columns from '@/components/ui/columns';
+import FoldSection from '@/components/ui/fold-section';
 import Icon from '@/components/ui/icon';
-import { SectionHeader } from '@/components/ui/section-card';
 import TabPage from '@/components/ui/tab-page';
 import { SPHERES } from '@/constants/prophecy';
 import type { Spell } from '@/db/schema';
@@ -127,18 +126,14 @@ export default function SpellBook({
       ) : null}
       <TabPage>
         {starred.length > 0 ? (
-          <View style={styles.section}>
-            <SectionHeader
-              title="Favoris"
-              icon="star"
-              helper={String(starred.length)}
-              expanded={!collapsed.has(FAVORITES_KEY)}
-              onPress={foldable ? () => toggle(FAVORITES_KEY) : undefined}
-            />
-            {collapsed.has(FAVORITES_KEY) && !searching ? null : (
-              <Columns gap={10}>{starred.map((e) => card(e.spell))}</Columns>
-            )}
-          </View>
+          <FoldSection
+            title="Favoris"
+            icon="star"
+            count={starred.length}
+            open={searching || !collapsed.has(FAVORITES_KEY)}
+            onToggle={foldable ? () => toggle(FAVORITES_KEY) : undefined}>
+            <Rows>{starred.map((e) => card(e.spell))}</Rows>
+          </FoldSection>
         ) : null}
 
         {sections.length === 0 ? (
@@ -151,16 +146,15 @@ export default function SpellBook({
           </Text>
         ) : (
           sections.map((s) => (
-            <View key={s.key} style={styles.section}>
-              <SectionHeader
-                title={s.title}
-                icon="magic"
-                helper={String(s.count)}
-                expanded={!collapsed.has(s.key)}
-                onPress={foldable ? () => toggle(s.key) : undefined}
-              />
-              <Columns gap={10}>{s.data.map((e) => card(e.spell))}</Columns>
-            </View>
+            <FoldSection
+              key={s.key}
+              title={s.title}
+              icon="magic"
+              count={s.count}
+              open={searching || !collapsed.has(s.key)}
+              onToggle={foldable ? () => toggle(s.key) : undefined}>
+              <Rows>{s.data.map((e) => card(e.spell))}</Rows>
+            </FoldSection>
           ))
         )}
       </TabPage>
@@ -169,9 +163,23 @@ export default function SpellBook({
   );
 }
 
+/**
+ * A sphère's spell rows inside its card. Each `<SpellCard>` draws a divider
+ * UNDER itself, so the last one is clipped rather than doubling the card edge —
+ * the same trick as `<GearGroup>`.
+ */
+function Rows({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={styles.clip}>
+      <View style={styles.rows}>{children}</View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  clip: { overflow: 'hidden' },
+  rows: { marginBottom: -1 },
   // paddingBottom left to the TabPage's own paddingTop, so the gap isn't doubled.
   search: { paddingHorizontal: 12, paddingTop: 12 },
-  section: { gap: 10 },
 });
