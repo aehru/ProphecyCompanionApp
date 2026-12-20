@@ -3,10 +3,12 @@ import { Text } from 'react-native-paper';
 
 import Columns from '@/components/ui/columns';
 import WeaponCard from '@/components/weapon-card';
+import { useWeaponDamage } from '@/components/weapon-damage-dialog';
 import type { Effect, Skill, Weapon } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { withActionCumul, type DieUsage } from '@/lib/action-cumul';
-import { openRoller } from '@/lib/dice-roller';
+import { openRoller, type RollerNext } from '@/lib/dice-roller';
+import type { FormulaVars } from '@/lib/formula';
 import { applyWeaponBonus, withHitBonus } from '@/lib/gear-bonus';
 import { damageModifier } from '@/lib/modifiers';
 import { weaponRollContext } from '@/lib/roll-context';
@@ -28,14 +30,18 @@ export function weaponAttack({
   attributs,
   wound,
   usage,
+  damage,
 }: {
   skills: Skill[];
   effects: Effect[];
   attributs: Record<string, number>;
   wound: number;
   usage: readonly DieUsage[] | null | undefined;
+  /** The roller's « Dégâts » follow-up, from {@link useWeaponDamage}. */
+  damage?: { followUp: (weapon: Weapon, vars: FormulaVars) => RollerNext };
 }) {
   const caracModifier = (caracKey: string) => damageModifier(caracKey, effects);
+  const damageVars: FormulaVars = { carac: (k) => attributs[k] ?? 0, caracModifier };
   const skillOf = (w: Weapon) =>
     withHitBonus(
       weaponSkillReading(w.skillName, skills, attributs, effects, wound),
@@ -46,8 +52,13 @@ export function weaponAttack({
   // says so, and there is no total to roll (see lib/roll-context). Past the
   // first attack this turn, the cumul raises the Difficulté.
   const rollWeapon = (w: Weapon) => {
-    const ctx = weaponRollContext(w.name, skillOf(w));
-    if (ctx) openRoller(withActionCumul(ctx, usage, 'atk'));
+    const ctx = weaponRollContext(w.name, skillOf(w), w.id);
+    if (ctx) {
+      openRoller(
+        withActionCumul(ctx, usage, 'atk'),
+        damage?.followUp(applyWeaponBonus(w, effects), damageVars),
+      );
+    }
   };
   return { skillOf, rollWeapon, caracModifier };
 }
@@ -82,6 +93,7 @@ export default function WeaponList({
   emptyLabel?: string;
 }) {
   const theme = useProphecyTheme();
+  const damage = useWeaponDamage();
 
   if (weapons.length === 0) {
     return (
@@ -97,21 +109,25 @@ export default function WeaponList({
     attributs,
     wound,
     usage,
+    damage,
   });
 
   return (
-    <Columns gap={10}>
-      {weapons.map((w) => (
-        <WeaponCard
-          key={w.id}
-          weapon={applyWeaponBonus(w, effects)}
-          caracValue={(k) => attributs[k] ?? 0}
-          caracModifier={caracModifier}
-          skill={skillOf(w)}
-          enchanted={enchanted?.(w.id) ?? false}
-          onRoll={() => rollWeapon(w)}
-        />
-      ))}
-    </Columns>
+    <>
+      <Columns gap={10}>
+        {weapons.map((w) => (
+          <WeaponCard
+            key={w.id}
+            weapon={applyWeaponBonus(w, effects)}
+            caracValue={(k) => attributs[k] ?? 0}
+            caracModifier={caracModifier}
+            skill={skillOf(w)}
+            enchanted={enchanted?.(w.id) ?? false}
+            onRoll={() => rollWeapon(w)}
+          />
+        ))}
+      </Columns>
+      {damage.dialog}
+    </>
   );
 }
