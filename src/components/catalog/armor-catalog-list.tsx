@@ -56,7 +56,6 @@ export default function ArmorCatalogList({
   const renderRow = (p: ArmorPreset) => (
     <CatalogRow
       key={p.id}
-      icon="shield"
       name={p.data.name ?? ''}
       subtitle={[`Défense ${p.data.defenseMax}`, p.data.prerequisites]
         .filter((s) => s && String(s).trim() !== '')

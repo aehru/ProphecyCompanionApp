@@ -41,7 +41,6 @@ export default function ManoeuvreRow({
 
   return (
     <CatalogRow
-      icon="sword"
       name={manoeuvre.nom}
       subtitle={manoeuvreSubtitle(manoeuvre.stats)}
       badge={badge}

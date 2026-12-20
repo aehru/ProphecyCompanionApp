@@ -71,20 +71,17 @@ export default function WeaponCatalogList({
 
   /**
    * The starred weapons, flattened out of the groups that survived the search —
-   * so the Favoris card obeys the query exactly as the catégories do. The icon
-   * travels with the preset: it is a property of the CATEGORY, which flattening
-   * would otherwise lose.
+   * so the Favoris card obeys the query exactly as the catégories do.
    *
    * The rows also stay in their catégorie below: moving them out would mean a
    * player opening « Armes de jet » cannot find the weapon they starred.
    */
   const starred = useMemo(() => {
     if (!favorites || favorites.ids.size === 0) return [];
-    const rows: { preset: WeaponPreset; icon: IconName }[] = [];
+    const rows: WeaponPreset[] = [];
     for (const group of groups) {
-      const icon = iconFor(group.category);
       for (const { items } of group.hands) {
-        for (const p of items) if (favorites.ids.has(p.id)) rows.push({ preset: p, icon });
+        for (const p of items) if (favorites.ids.has(p.id)) rows.push(p);
       }
     }
     return rows;
@@ -113,11 +110,10 @@ export default function WeaponCatalogList({
             count={starred.length}
             open={isOpen('favorites', true)}
             onToggle={() => toggle('favorites')}>
-            {starred.map(({ preset, icon }) => (
+            {starred.map((preset) => (
               <WeaponRow
                 key={preset.id}
                 preset={preset}
-                icon={icon}
                 readings={readings}
                 favorites={favorites}
                 onAdd={onAdd}
@@ -147,7 +143,6 @@ export default function WeaponCatalogList({
                     <WeaponRow
                       key={p.id}
                       preset={p}
-                      icon={icon}
                       readings={readings}
                       favorites={favorites}
                       onAdd={onAdd}
@@ -181,13 +176,11 @@ export default function WeaponCatalogList({
  */
 const WeaponRow = React.memo(function WeaponRow({
   preset: p,
-  icon,
   readings,
   favorites,
   onAdd,
 }: {
   preset: WeaponPreset;
-  icon: IconName;
   /** Absent when the catalogue is browsed with no character in context. */
   readings?: CaracReadings;
   favorites?: Favorites;
@@ -195,7 +188,6 @@ const WeaponRow = React.memo(function WeaponRow({
 }) {
   return (
     <CatalogRow
-      icon={icon}
       name={p.data.name ?? ''}
       subtitle={[p.data.damage, p.data.prerequisites].filter((s) => s && s.trim() !== '').join(' · ')}
       addLabel={`Ajouter ${p.data.name}`}

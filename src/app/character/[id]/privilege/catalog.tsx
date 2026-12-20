@@ -94,7 +94,6 @@ export default function PrivilegeCatalogModal() {
                 {rows.map((p) => (
                   <CatalogRow
                     key={p.id}
-                    icon="plusminus"
                     name={p.nom}
                     subtitle={traitCostLabel(p.costs)}
                     badge={traitOwnedBadge(owned.get(p.id))}

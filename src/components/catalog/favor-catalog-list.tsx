@@ -64,7 +64,6 @@ function FavorRow({ favor: f, favorites }: { favor: FavorPreset; favorites?: Fav
   const create = useCreateFavor();
   return (
     <CatalogRow
-      icon="dragon"
       name={`${statutRoman(f.niveau)} · ${f.nom}`}
       subtitle={f.usages}
       badge={f.custom ? 'Maison' : undefined}

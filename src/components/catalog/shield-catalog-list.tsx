@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Searchbar, Text } from 'react-native-paper';
 
@@ -53,7 +53,6 @@ export default function ShieldCatalogList({
   const renderRow = (p: ShieldPreset) => (
     <CatalogRow
       key={p.id}
-      icon="shield"
       name={p.data.name ?? ''}
       subtitle={[p.data.damage, `Défense ${p.data.defenseMax}`, p.data.prerequisites]
         .filter((s) => s && String(s).trim() !== '')
@@ -95,11 +94,16 @@ export default function ShieldCatalogList({
 
         {starred.length > 0 ? (
           <SectionCard title="Favoris" icon="star">
-            {starred.map(renderRow)}
+            <View>{starred.map(renderRow)}</View>
           </SectionCard>
         ) : null}
 
-        {filtered.map(renderRow)}
+        {/* One View so the card's gap does not split the divided rows. */}
+        {filtered.length > 0 ? (
+          <SectionCard>
+            <View>{filtered.map(renderRow)}</View>
+          </SectionCard>
+        ) : null}
 
         {filtered.length === 0 ? (
           <Text style={[styles.empty, { color: theme.colors.onSurfaceVariant }]}>

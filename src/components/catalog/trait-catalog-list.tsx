@@ -1,5 +1,5 @@
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Searchbar, Text } from 'react-native-paper';
 
@@ -12,7 +12,7 @@ import TraitPoolBar from '@/components/trait-pool-bar';
 import ChipSelect from '@/components/ui/chip-select';
 import FavoritesChip from '@/components/ui/favorites-chip';
 import Icon from '@/components/ui/icon';
-import { SectionHeader } from '@/components/ui/section-card';
+import FoldSection from '@/components/ui/fold-section';
 import {
   TRAIT_KIND_RARITIES,
   TRAIT_KINDS,
@@ -176,7 +176,6 @@ export default function TraitCatalogList({
   const renderRow = (e: (typeof INDEX)[number]) => (
     <CatalogRow
       key={e.preset.id}
-      icon={TRAIT_ICON[kind]}
       name={e.preset.data.name ?? ''}
       subtitle={e.subtitle}
       addLabel={`Ajouter ${e.preset.data.name}`}
@@ -235,32 +234,29 @@ export default function TraitCatalogList({
         ) : null}
 
         {favoriteRows.length > 0 ? (
-          <View style={styles.section}>
-            <SectionHeader
-              title="Favoris"
-              icon="star"
-              helper={String(favoriteRows.length)}
-              expanded={!collapsed.has(FAVORITES_KEY)}
-              onPress={() => toggleRarity(FAVORITES_KEY)}
-            />
-            {collapsed.has(FAVORITES_KEY) ? null : favoriteRows.map(renderRow)}
-          </View>
+          <FoldSection
+            title="Favoris"
+            icon="star"
+            count={favoriteRows.length}
+            open={!collapsed.has(FAVORITES_KEY)}
+            onToggle={() => toggleRarity(FAVORITES_KEY)}>
+            {favoriteRows.map(renderRow)}
+          </FoldSection>
         ) : null}
 
         {groups.map((group) => (
-          <View key={group.rarity} style={styles.section}>
-            {/* The count rides on the header, so a folded rareté still says how
-                many entries it holds — that is what makes folding safe to keep
-                while a search is running. */}
-            <SectionHeader
-              title={TRAIT_RARITY_LABEL[group.rarity] ?? group.rarity}
-              icon={TRAIT_ICON[kind]}
-              helper={String(group.count)}
-              expanded={group.items.length > 0}
-              onPress={() => toggleRarity(group.rarity)}
-            />
+          // The count rides on the header, so a folded rareté still says how
+          // many entries it holds — that is what makes folding safe to keep
+          // while a search is running.
+          <FoldSection
+            key={group.rarity}
+            title={TRAIT_RARITY_LABEL[group.rarity] ?? group.rarity}
+            icon={TRAIT_ICON[kind]}
+            count={group.count}
+            open={group.items.length > 0}
+            onToggle={() => toggleRarity(group.rarity)}>
             {group.items.map(renderRow)}
-          </View>
+          </FoldSection>
         ))}
 
         {total === 0 ? (
@@ -278,7 +274,5 @@ export default function TraitCatalogList({
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 16, paddingBottom: 48 },
-  // The gap <SectionCard> used to own, now that the header is driven from here.
-  section: { gap: 10 },
   empty: { textAlign: 'center', marginTop: 8 },
 });

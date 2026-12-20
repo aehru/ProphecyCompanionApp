@@ -44,7 +44,6 @@ export default function PrivilegeCatalogList() {
               {list.map((p) => (
                 <CatalogRow
                   key={p.id}
-                  icon="plusminus"
                   name={p.nom}
                   // The rulebook prints the price in brackets after the name —
                   // « Apprenti (3) » — so it belongs on the row, not folded away
