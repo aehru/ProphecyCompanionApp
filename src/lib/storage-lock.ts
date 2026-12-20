@@ -6,7 +6,8 @@
 // EXCLUSIVE per file per origin, so a second context on the same origin — the
 // installed PWA next to a still-open browser tab, two tabs, a desktop shell —
 // cannot open the database at all. The browser refuses with a
-// `NoModificationAllowedError`.
+// `NoModificationAllowedError` — or, in Chromium, with a bare message about
+// `createSyncAccessHandle` and « another open Access Handle ».
 //
 // That is not a corrupt database and must never be treated as one: nothing was
 // opened, so nothing was migrated, so there is nothing to restore or reset.
@@ -24,9 +25,11 @@
 /** Stop after this many links; a cycle or a deep wrap must not hang the caller. */
 const MAX_LINKS = 5;
 
-// Matches both spellings we can receive: the DOMException NAME
-// (`NoModificationAllowedError`) and its MESSAGE (`No modification allowed`).
-const LOCK_MARKER = /no\s*modification\s*allowed/i;
+// Matches every spelling we can receive: the DOMException NAME
+// (`NoModificationAllowedError`), its MESSAGE (`No modification allowed`), and
+// Chromium's own message, which names neither (`Access Handles cannot be created
+// if there is another open Access Handle or Writable stream…`).
+const LOCK_MARKER = /no\s*modification\s*allowed|another open access handle/i;
 
 /**
  * A thrown value's name + message, whatever its class — `instanceof Error`
