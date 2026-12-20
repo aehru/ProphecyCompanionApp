@@ -1,5 +1,5 @@
-import { type Href, useNavigation, useRouter } from 'expo-router';
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from 'react';
+import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -17,32 +17,6 @@ import { contentWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { useSpellSyncPlan } from '@/hooks/use-spell-sync-plan';
 
-/**
- * Each catalogue is loaded the first time its tab is opened, never before.
- *
- * Not a micro-optimisation: Expo's Metro config sets `inlineRequires: false`, so
- * a plain top-level import evaluates the module the moment THIS screen is
- * required — every generated data module, on the tap that opens the tab.
- * They are not small: measured in Node, `spell-catalog.gen` alone costs ~139ms
- * to evaluate (338 spells of rulebook prose) against ~43ms for the weapon,
- * armor and shield catalogues put together.
- *
- * Behind `lazy` the strip paints on the tap and each catalogue is built only if
- * it is actually read — so opening Catalogues to look up a sword never touches
- * the sortilèges at all.
- */
-const PAGES = [
-  lazy(() => import('@/components/catalog/spell-catalog-list')),
-  lazy(() => import('@/components/catalog/trait-catalog-list')),
-  lazy(() => import('@/components/catalog/status-catalog-list')),
-  lazy(() => import('@/components/catalog/privilege-catalog-list')),
-  lazy(() => import('@/components/catalog/favor-catalog-list')),
-  lazy(() => import('@/components/catalog/manoeuvre-catalog-list')),
-  lazy(() => import('@/components/catalog/weapon-catalog-list')),
-  lazy(() => import('@/components/catalog/armor-catalog-list')),
-  lazy(() => import('@/components/catalog/shield-catalog-list')),
-];
-
 /** Module-level: an inline component type would remount the spinner every render. */
 function CatalogLoading() {
   return (
@@ -52,42 +26,104 @@ function CatalogLoading() {
   );
 }
 
-/** Name shown on the tile and in the header once open; index into `PAGES`. */
-type CatalogEntry = { page: number; title: string; hint?: string };
+/**
+ * One tile of the home grid. `Page` is loaded the first time the tile is
+ * tapped, never before.
+ *
+ * Not a micro-optimisation: Expo's Metro config sets `inlineRequires: false`, so
+ * a plain top-level import evaluates the module the moment THIS screen is
+ * required — every generated data module, on the tap that opens the tab.
+ * They are not small: measured in Node, `spell-catalog.gen` alone costs ~139ms
+ * to evaluate (338 spells of rulebook prose) against ~43ms for the weapon,
+ * armor and shield catalogues put together. Behind `lazy`, opening Catalogues
+ * to look up a sword never touches the sortilèges at all.
+ *
+ * The loader sits ON the entry, keyed by `id`, so reordering the grid can never
+ * open the wrong catalogue.
+ */
+type CatalogEntry = {
+  id: string;
+  title: string;
+  hint?: string;
+  Page: React.LazyExoticComponent<React.ComponentType>;
+};
 
 /**
- * The home grid, by what a player is looking for — the same nine catalogues the
- * strip used to line up, which on a phone meant scrolling a tab bar sideways to
- * find « Boucliers ». The hints name each catalogue's grouping; no counts, since
- * counting would load every generated module this screen keeps lazy.
+ * The home grid, by what a player is looking for — nine catalogues that, as a
+ * tab strip, meant scrolling sideways on a phone to find « Boucliers ». The
+ * hints name each catalogue's grouping; no counts, since counting would load
+ * every generated module this screen keeps lazy.
  */
 const FAMILIES: readonly { title: string; items: readonly CatalogEntry[] }[] = [
   {
     title: 'Magie',
     items: [
-      { page: 0, title: 'Sortilèges', hint: 'Par sphère' },
-      { page: 4, title: 'Faveurs', hint: 'Par Grand Dragon' },
+      {
+        id: 'spells',
+        title: 'Sortilèges',
+        hint: 'Par sphère',
+        Page: lazy(() => import('@/components/catalog/spell-catalog-list')),
+      },
+      {
+        id: 'favors',
+        title: 'Faveurs',
+        hint: 'Par Grand Dragon',
+        Page: lazy(() => import('@/components/catalog/favor-catalog-list')),
+      },
     ],
   },
   {
     title: 'Équipement',
     items: [
-      { page: 6, title: 'Armes', hint: 'Par catégorie' },
-      { page: 7, title: 'Armures' },
-      { page: 8, title: 'Boucliers' },
+      {
+        id: 'weapons',
+        title: 'Armes',
+        hint: 'Par catégorie',
+        Page: lazy(() => import('@/components/catalog/weapon-catalog-list')),
+      },
+      {
+        id: 'armor',
+        title: 'Armures',
+        Page: lazy(() => import('@/components/catalog/armor-catalog-list')),
+      },
+      {
+        id: 'shields',
+        title: 'Boucliers',
+        Page: lazy(() => import('@/components/catalog/shield-catalog-list')),
+      },
     ],
   },
   {
     title: 'Personnage',
     items: [
-      { page: 1, title: 'Avantages et désavantages', hint: 'Par rareté' },
-      { page: 2, title: 'Statuts', hint: 'Par caste' },
-      { page: 3, title: 'Privilèges', hint: 'Par caste' },
-      { page: 5, title: 'Manœuvres', hint: 'Par contexte de combat' },
+      {
+        id: 'traits',
+        title: 'Avantages et désavantages',
+        hint: 'Par rareté',
+        Page: lazy(() => import('@/components/catalog/trait-catalog-list')),
+      },
+      {
+        id: 'statuses',
+        title: 'Statuts',
+        hint: 'Par caste',
+        Page: lazy(() => import('@/components/catalog/status-catalog-list')),
+      },
+      {
+        id: 'privileges',
+        title: 'Privilèges',
+        hint: 'Par caste',
+        Page: lazy(() => import('@/components/catalog/privilege-catalog-list')),
+      },
+      {
+        id: 'manoeuvres',
+        title: 'Manœuvres',
+        hint: 'Par contexte de combat',
+        Page: lazy(() => import('@/components/catalog/manoeuvre-catalog-list')),
+      },
     ],
   },
 ];
-const TITLES = new Map(FAMILIES.flatMap((f) => f.items.map((i) => [i.page, i.title])));
+const ENTRIES = new Map(FAMILIES.flatMap((f) => f.items.map((i) => [i.id, i])));
 
 /**
  * The rulebook, read outside any character: the same catalogues a player picks
@@ -111,9 +147,9 @@ export default function CatalogsScreen() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   /** The catalogue on screen, or null for the home grid. */
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   /** Every catalogue opened once — kept mounted so it keeps its state. */
-  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set());
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
   /**
    * Whether the spell sync plan may load. It needs `spell-catalog.gen` (~139ms
    * to evaluate), which must not land during the navigation animation.
@@ -134,20 +170,25 @@ export default function CatalogsScreen() {
     return () => clearTimeout(id);
   }, []);
 
-  const show = (page: number) => {
-    setVisited((v) => (v.has(page) ? v : new Set(v).add(page)));
-    setOpen(page);
+  const show = (id: string) => {
+    setVisited((v) => (v.has(id) ? v : new Set(v).add(id)));
+    setOpen(id);
   };
 
-  // Android's back closes the open catalogue before it leaves the tab.
-  useEffect(() => {
-    if (open === null) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setOpen(null);
-      return true;
-    });
-    return () => sub.remove();
-  }, [open]);
+  // Android's back closes the open catalogue before it leaves the tab — only
+  // while this screen is FOCUSED. A plain effect kept the handler alive under a
+  // pushed screen (a « Maison » manœuvre's editor) and on the other tabs, where
+  // back then folded the hidden catalogue instead of doing its own job.
+  useFocusEffect(
+    useCallback(() => {
+      if (open === null) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setOpen(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [open]),
+  );
 
   // Overrides the tab navigator's headerRight, so the dice button it puts on
   // every tab is re-added here — same shape as Personnages. The sweep lives on
@@ -157,7 +198,7 @@ export default function CatalogsScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       // headerTitle, not title: `title` is also the bottom tab's label.
-      headerTitle: open === null ? 'Catalogues' : (TITLES.get(open) ?? 'Catalogues'),
+      headerTitle: (open !== null && ENTRIES.get(open)?.title) || 'Catalogues',
       headerLeft:
         open === null
           ? undefined
@@ -209,13 +250,13 @@ export default function CatalogsScreen() {
         <CatalogHome onOpen={show} />
       </View>
 
-      {[...visited].map((i) => {
-        const Page = PAGES[i];
+      {[...visited].map((id) => {
+        const Page = ENTRIES.get(id)?.Page;
         if (!Page) return null;
         // Opened by a tap — a plain state update, not a navigation transition —
         // so this boundary does get to show its spinner while the module loads.
         return (
-          <View key={i} style={[styles.fill, open !== i && styles.hidden]}>
+          <View key={id} style={[styles.fill, open !== id && styles.hidden]}>
             <Suspense fallback={<CatalogLoading />}>
               <Page />
             </Suspense>
@@ -227,7 +268,7 @@ export default function CatalogsScreen() {
 }
 
 /** The families and their tiles. */
-function CatalogHome({ onOpen }: { onOpen: (page: number) => void }) {
+function CatalogHome({ onOpen }: { onOpen: (id: string) => void }) {
   const theme = useProphecyTheme();
   const titleColor = theme.dark ? theme.colors.secondary : theme.colors.primary;
   return (
@@ -240,9 +281,9 @@ function CatalogHome({ onOpen }: { onOpen: (page: number) => void }) {
           <View style={styles.grid}>
             {family.items.map((item) => (
               <Pressable
-                key={item.page}
+                key={item.id}
                 accessibilityRole="button"
-                onPress={() => onOpen(item.page)}
+                onPress={() => onOpen(item.id)}
                 style={({ pressed }) => [
                   styles.tile,
                   {
