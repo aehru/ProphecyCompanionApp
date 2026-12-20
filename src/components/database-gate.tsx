@@ -15,7 +15,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, DevSettings, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, DevSettings, Platform, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
 
 import { clearBackup, restoreDatabase } from '@/db/backup';
@@ -75,7 +75,9 @@ export default function DatabaseGate({ fontsLoaded, onRetry, children }: Props) 
       await AsyncStorage.setItem(RESET_FLAG, '1');
       log.warn('db.reset', { reason: 'migration-failed' });
       await resetDatabase();
-      DevSettings.reload();
+      // DevSettings is undefined on react-native-web.
+      if (Platform.OS === 'web') window.location.reload();
+      else DevSettings.reload();
     })();
     return () => {
       cancelled = true;

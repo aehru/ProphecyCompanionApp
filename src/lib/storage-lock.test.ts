@@ -35,6 +35,16 @@ describe('isStorageLockError', () => {
     expect(isStorageLockError(e)).toBe(true);
   });
 
+  it('recognises the Chromium wording, which names neither the error nor the lock', () => {
+    const inner = new Error(
+      "Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.",
+    );
+    const outer = new Error('Failed query: CREATE TABLE IF NOT EXISTS "__drizzle_migrations"', {
+      cause: inner,
+    });
+    expect(isStorageLockError(outer)).toBe(true);
+  });
+
   it('is false for a real database failure', () => {
     const outer = new Error('Failed query: SELECT 1', { cause: new Error('no such table: skills') });
     expect(isStorageLockError(outer)).toBe(false);
