@@ -63,10 +63,12 @@ function ShieldSummary({
   const theme = useProphecyTheme();
   const [expanded, setExpanded] = useState(false);
   const prereqUnmet = prerequisitesUnmet(s.prerequisites, caracValue);
-  const tileColor = s.equipped
-    ? theme.colors.primary
-    : prereqUnmet
-      ? theme.colors.error
+  // An unmet prérequis wins over the equipped gold, like the border: « Équipé »
+  // in the subtitle already says it is worn.
+  const tileColor = prereqUnmet
+    ? theme.colors.error
+    : s.equipped
+      ? theme.colors.primary
       : theme.colors.onSurfaceVariant;
 
   const dmg = formulaResult(s.damage, { carac: caracValue, caracModifier });

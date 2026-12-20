@@ -53,10 +53,12 @@ function ArmorSummary({
   const theme = useProphecyTheme();
   const [expanded, setExpanded] = useState(false);
   const prereqUnmet = prerequisitesUnmet(a.prerequisites, caracValue);
-  const tileColor = a.equipped
-    ? theme.colors.primary
-    : prereqUnmet
-      ? theme.colors.error
+  // An unmet prérequis wins over the equipped gold, like the border: « Équipé »
+  // in the subtitle already says it is worn.
+  const tileColor = prereqUnmet
+    ? theme.colors.error
+    : a.equipped
+      ? theme.colors.primary
       : theme.colors.onSurfaceVariant;
 
   return (
