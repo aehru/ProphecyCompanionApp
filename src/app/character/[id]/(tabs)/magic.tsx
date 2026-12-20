@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import GearGroup from '@/components/inventory/gear-group';
 import EnchantRow from '@/components/magic/enchant-row';
 import ReserveObjectDialog, {
   type ReserveObjectDraft,
@@ -12,7 +13,6 @@ import ReserveTab from '@/components/magic/reserve-tab';
 import SpellBook from '@/components/magic/spell-book';
 import AppFab from '@/components/ui/app-fab';
 import { characterFallback } from '@/components/ui/character-gate';
-import Columns from '@/components/ui/columns';
 import { dsIcon } from '@/components/ui/icon';
 import TabPage from '@/components/ui/tab-page';
 import TabPager from '@/components/ui/tab-pager';
@@ -195,7 +195,8 @@ export default function CharacterMagicScreen() {
               : 'Ajoutez d’abord une arme, une armure, un bouclier ou un objet à enchanter.'}
           </Text>
         ) : (
-          <Columns gap={10}>
+          // One untitled card, like an Inventaire block: the tab names it.
+          <GearGroup>
             {enchants.map((e) => {
               const target = findTarget(e, lists);
               return (
@@ -210,7 +211,7 @@ export default function CharacterMagicScreen() {
                 />
               );
             })}
-          </Columns>
+          </GearGroup>
         )}
       </TabPage>
     );
