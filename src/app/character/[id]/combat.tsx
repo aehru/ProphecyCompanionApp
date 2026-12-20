@@ -114,6 +114,12 @@ export default function CombatScreen() {
   const effectList = effects ?? [];
   const skillList = skills ?? [];
   const wound = woundMalus(stRec, effectList);
+  // What is in hand comes first — the bag stays reachable, but it is not what a
+  // fight reaches for.
+  const weaponList = [
+    ...(weapons ?? []).filter((w) => w.equippedHand != null),
+    ...(weapons ?? []).filter((w) => w.equippedHand == null),
+  ];
   const equippedArmor = (armors ?? []).find((a) => a.equipped) ?? null;
   const equippedShield = (shieldRows ?? []).find((s) => s.equipped) ?? null;
   const nothingShown = !Object.values(blocks).some(Boolean);
@@ -164,7 +170,7 @@ export default function CombatScreen() {
           {blocks.weapons ? (
             <SectionCard title="ARMES" icon="sword">
               <WeaponList
-                weapons={weapons ?? []}
+                weapons={weaponList}
                 skills={skillList}
                 effects={effectList}
                 attributs={rec}
