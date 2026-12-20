@@ -36,17 +36,31 @@ export function defaultCombatBlocks(sheet: { knownSpells: number; reserveMax: nu
  * own; anything unreadable is no choice at all.
  */
 export function parseCombatBlocks(raw: string | null, defaults: CombatBlocks): CombatBlocks {
-  if (!raw) return defaults;
+  return { ...defaults, ...storedChoices(raw) };
+}
+
+/**
+ * The stored string once `key` is flipped from what the screen showed. Only the
+ * blocks the player actually tapped are written, so every other one keeps
+ * following its default (Magie appears on its own once a spell is learnt).
+ */
+export function toggleCombatBlock(raw: string | null, key: CombatBlock, shown: boolean): string {
+  return JSON.stringify({ ...storedChoices(raw), [key]: !shown });
+}
+
+/** The valid choices in a stored string; anything unreadable is no choice at all. */
+function storedChoices(raw: string | null): Partial<CombatBlocks> {
+  if (!raw) return {};
   try {
     const stored: unknown = JSON.parse(raw);
-    if (!stored || typeof stored !== 'object') return defaults;
-    const out = { ...defaults };
+    if (!stored || typeof stored !== 'object') return {};
+    const out: Partial<CombatBlocks> = {};
     for (const b of COMBAT_BLOCKS) {
       const v = (stored as Record<string, unknown>)[b.key];
       if (typeof v === 'boolean') out[b.key] = v;
     }
     return out;
   } catch {
-    return defaults;
+    return {};
   }
 }

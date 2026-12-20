@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import { parseCombatBlocks, type CombatBlock, type CombatBlocks } from '@/lib/combat-blocks';
+import { parseCombatBlocks, toggleCombatBlock, type CombatBlock, type CombatBlocks } from '@/lib/combat-blocks';
 
 const keyOf = (characterId: number) => `combat.blocks.${characterId}`;
 
@@ -23,7 +23,7 @@ export function useCombatBlocks(characterId: number, defaults: CombatBlocks) {
   const blocks = parseCombatBlocks(raw, defaults);
 
   const toggle = (key: CombatBlock) => {
-    const next = JSON.stringify({ ...blocks, [key]: !blocks[key] });
+    const next = toggleCombatBlock(raw, key, blocks[key]);
     setRaw(next);
     void AsyncStorage.setItem(keyOf(characterId), next).catch(() => {});
   };
