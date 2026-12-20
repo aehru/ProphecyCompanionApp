@@ -122,8 +122,10 @@ export const ProphecyLightTheme: ProphecyTheme = {
     onSurfaceDisabled: 'rgba(47, 36, 26, 0.38)', /* derived from text */
     backdrop: 'rgba(31, 24, 16, 0.4)',           /* derived */
     elevation: {
-      /* derived — warm parchment ladder bg → surface */
-      level0: '#EEE7D7',
+      /* derived — warm parchment ladder bg → surface. level0 stays transparent
+         like Paper's MD3 default: every IconButton is a level-0 Surface, and a
+         filled level0 painted a disc behind each one (search clear, stars, +). */
+      level0: 'transparent',
       level1: '#F2EAD9',
       level2: '#F4EDDE',
       level3: '#F6F0E3',
@@ -183,8 +185,8 @@ export const ProphecyDarkTheme: ProphecyTheme = {
     onSurfaceDisabled: 'rgba(232, 228, 214, 0.38)', /* derived from text */
     backdrop: 'rgba(10, 11, 12, 0.5)',              /* derived */
     elevation: {
-      /* derived — dark ladder bg → surface-2 */
-      level0: '#141618',
+      /* derived — dark ladder bg → surface-2. level0: see the light theme. */
+      level0: 'transparent',
       level1: '#1E1F22',
       level2: '#232427',
       level3: '#26282B',
