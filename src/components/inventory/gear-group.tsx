@@ -5,7 +5,8 @@ import SectionCard from '@/components/ui/section-card';
 
 /**
  * One block of the Inventaire — « Équipé » or « Dans le sac » — as a titled
- * card of gear rows. Renders nothing when empty, so a character carrying
+ * card of gear rows; untitled on a page whose tab already names it (the
+ * Enchantements). Renders nothing when empty, so a character carrying
  * nothing spare gets no empty « Dans le sac » card.
  *
  * The gear rows each draw a divider UNDER themselves (they are also stacked
@@ -16,7 +17,7 @@ export default function GearGroup({
   title,
   children,
 }: {
-  title: string;
+  title?: string;
   children: React.ReactNode[];
 }) {
   if (children.length === 0) return null;
