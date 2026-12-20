@@ -14,7 +14,7 @@ import type { Shield } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { formulaResult } from '@/lib/formula';
 import { detachWrite } from '@/repositories/log';
-import { equipShield } from '@/repositories/shields';
+import { equipShield, updateShield } from '@/repositories/shields';
 
 /**
  * One shield: a read-only summary. The pencil opens the editor in a modal
@@ -80,19 +80,28 @@ function ShieldSummary({
   return (
     <View style={[styles.item, { borderBottomColor: theme.prophecy.borderSoft }]}>
       <Pressable style={styles.itemRow} onPress={() => setExpanded((e) => !e)}>
-        {/* Tap the shield tile to equip (one shield equipped at a time). */}
+        {/* Tap the tile to equip or take off (one shield equipped at a time). */}
         <Pressable
-          onPress={() => detachWrite('shields', equipShield(s.characterId, s.id), { shieldId: s.id })}
+          onPress={() =>
+            detachWrite(
+              'shields',
+              // Tapping the equipped one takes it off; any other swaps it in.
+              s.equipped ? updateShield(s.id, { equipped: false }) : equipShield(s.characterId, s.id),
+              { shieldId: s.id },
+            )
+          }
           style={[
             styles.tile,
             {
               backgroundColor: theme.colors.surface,
-              borderColor: s.equipped
-                ? theme.colors.primary
-                : prereqUnmet
-                  ? theme.colors.error
+              // An unmet prérequis stays flagged once equipped: the gold icon
+              // already says it is worn.
+              borderColor: prereqUnmet
+                ? theme.colors.error
+                : s.equipped
+                  ? theme.colors.primary
                   : theme.prophecy.borderSoft,
-              borderWidth: !s.equipped && prereqUnmet ? 1.5 : 1,
+              borderWidth: prereqUnmet ? 1.5 : 1,
             },
           ]}>
           <Icon name="shield" size={22} color={tileColor} />
