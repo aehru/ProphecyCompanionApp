@@ -7,19 +7,14 @@ import FavoritesChip from '@/components/ui/favorites-chip';
 import Icon from '@/components/ui/icon';
 import SelectField from '@/components/ui/select-field';
 import {
-  DISCIPLINE_LABEL,
   DISCIPLINES,
   SPELL_TAG_GROUP,
   SPELL_TAG_GROUPS,
   SPELL_TAGS,
-  SPHERE_LABEL,
   SPHERES,
 } from '@/constants/prophecy';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
-import { type SpellFilterCriteria } from '@/lib/spell-catalog-filter';
-
-/** How the rulebook writes a spell's niveau. */
-export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+import { activeFilterChips, type SpellFilterCriteria } from '@/lib/spell-catalog-filter';
 
 const DISCIPLINE_OPTIONS = [
   { key: '', label: 'Toutes' },
@@ -170,10 +165,6 @@ export default function SpellFilterPanel({
   );
 }
 
-const TAG_LABEL: Record<string, string> = Object.fromEntries(
-  SPELL_TAGS.map((t) => [t.key, t.label]),
-);
-
 /**
  * The facets currently in force, one closable chip each, plus the result count
  * — what stays on screen once the panel itself moved into a dialog. A filter
@@ -197,33 +188,15 @@ export function ActiveSpellFilters({
   count: number;
 }) {
   const theme = useProphecyTheme();
-  const chips: { key: string; label: string; clear: () => void }[] = [];
+  const chips = activeFilterChips(criteria).map((c) => ({
+    key: c.key,
+    label: c.label,
+    clear: () => onChange(c.without),
+  }));
+  // Favoris narrows the pool, not the criteria (see SpellFilterPanel), so its
+  // chip is added here rather than by the pure helper.
   if (favoritesOnly && onFavoritesOnly)
-    chips.push({ key: 'fav', label: 'Favoris', clear: () => onFavoritesOnly(false) });
-  if (criteria.sphere)
-    chips.push({
-      key: 'sphere',
-      label: SPHERE_LABEL[criteria.sphere] ?? criteria.sphere,
-      clear: () => onChange({ ...criteria, sphere: '' }),
-    });
-  if (criteria.discipline)
-    chips.push({
-      key: 'discipline',
-      label: DISCIPLINE_LABEL[criteria.discipline] ?? criteria.discipline,
-      clear: () => onChange({ ...criteria, discipline: '' }),
-    });
-  if (criteria.level)
-    chips.push({
-      key: 'level',
-      label: `Niveau ${ROMAN[Number(criteria.level) - 1] ?? criteria.level}`,
-      clear: () => onChange({ ...criteria, level: '' }),
-    });
-  for (const t of criteria.tags)
-    chips.push({
-      key: `tag-${t}`,
-      label: TAG_LABEL[t] ?? t,
-      clear: () => onChange({ ...criteria, tags: criteria.tags.filter((x) => x !== t) }),
-    });
+    chips.unshift({ key: 'fav', label: 'Favoris', clear: () => onFavoritesOnly(false) });
   if (chips.length === 0) return null;
 
   return (

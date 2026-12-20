@@ -19,7 +19,7 @@ import { Button, Searchbar, Text, ThemeProvider } from 'react-native-paper';
 import CatalogCustomRow from '@/components/catalog-custom-row';
 import CatalogRow from '@/components/catalog-row';
 import { CatalogScrollProvider, useCatalogScrollHost } from '@/components/catalog-scroll';
-import SpellFilterPanel, { ActiveSpellFilters, ROMAN } from '@/components/spell-catalog-filters';
+import SpellFilterPanel, { ActiveSpellFilters } from '@/components/spell-catalog-filters';
 import SpellDetail from '@/components/spell-detail';
 import AppFab from '@/components/ui/app-fab';
 import DsDialog from '@/components/ui/ds-dialog';
@@ -36,7 +36,9 @@ import {
   activeFilterCount,
   buildSpellSections,
   compareSpellEntries,
+  facetCount,
   hasActiveFilters,
+  levelRoman,
   NO_FILTERS,
   type SpellFilterCriteria,
   type SpellSection,
@@ -71,7 +73,7 @@ const LEVEL_OPTIONS = [
   { key: '', label: 'Tous' },
   ...[...new Set(INDEX.map((e) => e.level).filter(Boolean))]
     .sort()
-    .map((l) => ({ key: l, label: ROMAN[Number(l) - 1] ?? l })),
+    .map((l) => ({ key: l, label: levelRoman(l) })),
 ];
 
 const NONE_COLLAPSED: ReadonlySet<string> = new Set();
@@ -222,9 +224,9 @@ export default function SpellCatalogList({
   // that are already below, and « Voir 12 résultats » must not count them twice.
   const resultCount = useMemo(() => spheres.reduce((n, s) => n + s.count, 0), [spheres]);
   const filterCount = activeFilterCount(criteria);
-  // The header button counts the FACETS only: the query sits in plain sight in
-  // the search box next to it.
-  const facetCount = activeFilterCount({ ...criteria, query: '' }) + (favoritesOnly ? 1 : 0);
+  // Both « Filtres » buttons count the FACETS only — the query sits in plain
+  // sight in its own box — plus « Favoris », which narrows the pool.
+  const facets = facetCount(criteria) + (favoritesOnly ? 1 : 0);
   const inner = useMemo(() => inCardTheme(theme), [theme]);
   // Counted off the APPLIED criteria, so the button never promises a number the
   // list behind it is not showing yet.
@@ -367,9 +369,9 @@ export default function SpellCatalogList({
                 icon={dsIcon('filter')}
                 onPress={() => setFilterDialog(true)}
                 accessibilityLabel={
-                  facetCount > 0 ? `Filtres, ${facetCount} actifs` : 'Filtres'
+                  facets > 0 ? `Filtres, ${facets} actifs` : 'Filtres'
                 }>
-                {facetCount > 0 ? `Filtres (${facetCount})` : 'Filtres'}
+                {facets > 0 ? `Filtres (${facets})` : 'Filtres'}
               </Button>
             </View>
             <ActiveSpellFilters
@@ -396,7 +398,7 @@ export default function SpellCatalogList({
       {stuck ? (
         <AppFab
           icon={dsIcon('filter')}
-          label={filterCount > 0 ? `Filtres (${filterCount})` : 'Filtres'}
+          label={facets > 0 ? `Filtres (${facets})` : 'Filtres'}
           onPress={() => setFilterDialog(true)}
         />
       ) : null}
