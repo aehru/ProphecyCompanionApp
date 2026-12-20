@@ -44,7 +44,7 @@ export default function EffectsScreen() {
             { borderTopColor: theme.prophecy.borderSoft, backgroundColor: theme.colors.surface },
           ]}>
           <View style={[contentWidth, styles.barInner]}>
-            <TimePassesBar characterId={characterId} effects={list} />
+            <TimePassesBar characterId={characterId} effects={list} defaultOpen />
           </View>
         </View>
       ) : null}

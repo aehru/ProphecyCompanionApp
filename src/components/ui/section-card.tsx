@@ -1,24 +1,26 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Text, ThemeProvider } from 'react-native-paper';
 
 import Icon, { type IconName } from '@/components/ui/icon';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
+import { inCardTheme } from '@/theme/prophecyTheme';
 
 /**
- * Prophecy Mobile DS section: a flat header — optional leading icon, engraved
- * Cinzel eyebrow, then a gold hairline filling the rest of the row — with its
- * content sitting directly on the page background (no surface, no box border).
- * Mirrors the DS character-sheet section pattern. Inner tiles keep their own
- * borders/fills; only the section wrapper is flat. Pass `icon` to add the DS
- * leading glyph; omit it for a plain title + rule. `helper` is a small trailing
- * note (e.g. an edit hint).
+ * Prophecy Mobile DS section: a CARD — surface fill, 12dp corners, gold
+ * hairline — headed by an optional leading icon and a Cinzel title, so each
+ * block reads as one whole instead of loose rows on the page. Its children get
+ * {@link inCardTheme}: the surface ladder shifted one step, so the weapon,
+ * spell and item cards inside stay distinct from the card holding them without
+ * any of them knowing where they sit. Pass `icon` to add the DS
+ * leading glyph. `helper` is a small trailing note (e.g. an edit hint).
  *
  * Pass `collapsible` to turn the header into a disclosure — the same one
  * `SectionHeader` already draws for the spell catalogue's groups, so a folded
  * section looks identical wherever it appears. With `defaultExpanded={false}`
  * the section starts folded: for a block that is occasionally useful but always
- * in the way otherwise. The state is the card's own; a caller that needs to
+ * in the way otherwise. Omit `title` for a card with no header at all — a
+ * pager page whose tab already names it. The state is the card's own; a caller that needs to
  * drive the fold from outside should use `<SectionHeader>` directly.
  */
 export default function SectionCard({
@@ -29,7 +31,7 @@ export default function SectionCard({
   collapsible = false,
   defaultExpanded = true,
 }: {
-  title: string;
+  title?: string;
   helper?: string;
   icon?: IconName;
   collapsible?: boolean;
@@ -38,19 +40,27 @@ export default function SectionCard({
   children: React.ReactNode;
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const theme = useProphecyTheme();
+  const inner = useMemo(() => inCardTheme(theme), [theme]);
 
   return (
-    <View style={styles.section}>
-      <SectionHeader
-        title={title}
-        helper={helper}
-        icon={icon}
-        // Both undefined unless collapsible: `onPress` is what turns the header
-        // into a button and puts the chevron there.
-        expanded={collapsible ? expanded : undefined}
-        onPress={collapsible ? () => setExpanded((open) => !open) : undefined}
-      />
-      {!collapsible || expanded ? children : null}
+    <View
+      style={[
+        styles.section,
+        { backgroundColor: theme.colors.surface, borderColor: theme.prophecy.border },
+      ]}>
+      {title ? (
+        <SectionHeader
+          title={title}
+          helper={helper}
+          icon={icon}
+          // Both undefined unless collapsible: `onPress` is what turns the header
+          // into a button and puts the chevron there.
+          expanded={collapsible ? expanded : undefined}
+          onPress={collapsible ? () => setExpanded((open) => !open) : undefined}
+        />
+      ) : null}
+      {!collapsible || expanded ? <ThemeProvider theme={inner}>{children}</ThemeProvider> : null}
     </View>
   );
 }
@@ -78,15 +88,18 @@ export function SectionHeader({
   onPress?: () => void;
 }) {
   const theme = useProphecyTheme();
+  // The lighter gold reads better on a dark card; on parchment the deep brown.
+  const titleColor = theme.dark ? theme.colors.secondary : theme.colors.primary;
   const row = (
     <View style={styles.header}>
-      {icon ? <Icon name={icon} size={15} color={theme.colors.secondary} /> : null}
-      <Text variant="titleSmall" style={[styles.title, { color: theme.colors.primary }]}>
+      {icon ? <Icon name={icon} size={15} color={titleColor} /> : null}
+      <Text variant="titleSmall" style={[styles.title, { color: titleColor }]}>
         {title}
       </Text>
-      <View style={[styles.rule, { backgroundColor: theme.prophecy.borderSoft }]} />
       {helper ? (
-        <Text variant="titleSmall" style={[styles.helper, { color: theme.colors.onSurfaceVariant }]}>
+        <Text
+          variant="titleSmall"
+          style={[styles.helper, { color: theme.colors.onSurfaceVariant }]}>
           {helper}
         </Text>
       ) : null}
@@ -111,11 +124,10 @@ export function SectionHeader({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { letterSpacing: 1.6, textTransform: 'uppercase' },
-  // Fills the row to the right of the title (and helper, if any).
-  rule: { flex: 1, height: 1 },
+  section: { gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 20 },
+  // Takes the free width so a helper/chevron sits at the row's end.
+  title: { flex: 1, fontFamily: 'Cinzel_600SemiBold' },
   helper: { flexShrink: 0, fontSize: 12 },
   // Rotated rather than a second glyph, so the fold reads as one motion.
   chevron: { flexShrink: 0 },

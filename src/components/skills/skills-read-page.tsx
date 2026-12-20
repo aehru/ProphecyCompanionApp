@@ -1,11 +1,11 @@
 // One attribut's COMP · MOD · TOT block in read mode — a pager page, or one
 // section of the search results.
 //
-// A PAGE carries no section title: the strip already names the attribut, so an
-// « PHYSIQUE » eyebrow right under the « Physique » tab would only repeat it. In
+// Both are a DS <SectionCard>. A PAGE's card carries no title: the strip already
+// names the attribut, so a « Physique » header right under the « Physique » tab
+// would only repeat it — its first row is the attribut value and the legend. In
 // the search results the strip is covered and nothing else names the group, so
-// the caller passes `title` and gets the DS <SectionCard> instead. Either way
-// the rule, the legend and the rows are the same three pieces.
+// the caller passes `title` and the card gets its header back.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -50,7 +50,6 @@ export default function SkillsReadPage({
           <Text style={[styles.attr, { color: theme.colors.onSurfaceVariant }]}>
             Attribut: {attrVal}
           </Text>
-          <View style={[styles.rule, { backgroundColor: theme.prophecy.borderSoft }]} />
           <SkillColumnLegend density="comfortable" />
         </View>
       )}
@@ -65,20 +64,16 @@ export default function SkillsReadPage({
     </>
   );
 
-  return title ? (
-    <SectionCard title={title} helper={`Attribut: ${attrVal}`}>
+  return (
+    <SectionCard title={title} helper={title ? `Attribut: ${attrVal}` : undefined}>
       {body}
     </SectionCard>
-  ) : (
-    <View style={styles.root}>{body}</View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { gap: 10 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   legendRow: { alignItems: 'flex-end' },
   attr: { fontSize: 12 },
-  rule: { flex: 1, height: 1 },
   empty: { textAlign: 'center', paddingVertical: 14, fontStyle: 'italic' },
 });

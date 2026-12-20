@@ -8,9 +8,9 @@ import CatalogCustomRow from '@/components/catalog-custom-row';
 import CatalogRow from '@/components/catalog-row';
 import { CatalogScrollProvider, useCatalogScrollHost } from '@/components/catalog-scroll';
 import { prerequisitesUnmet } from '@/components/gear-detail-rows';
-import Icon from '@/components/ui/icon';
+import Icon, { type IconName } from '@/components/ui/icon';
 import FoldSection from '@/components/ui/fold-section';
-import { ARMOR_CATALOG, ARMOR_CATEGORIES, type ArmorPreset } from '@/data/armor-catalog';
+import { ARMOR_CATALOG, ARMOR_CATEGORIES, type ArmorCategory, type ArmorPreset } from '@/data/armor-catalog';
 import type { CaracReadings } from '@/hooks/use-carac-readings';
 import type { Favorites } from '@/hooks/use-favorites';
 import { useFolds } from '@/hooks/use-folds';
@@ -18,6 +18,13 @@ import { contentWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { fold, foldQuery } from '@/lib/text-fold';
 
+// Kept here rather than in armor-constants: that file is imported by the
+// catalogue generator, which must not reach the UI icon set.
+const CATEGORY_ICON: Record<ArmorCategory, IconName> = {
+  'Armures légères': 'lightArmor',
+  'Armures moyennes': 'mediumArmor',
+  'Armures lourdes': 'heavyArmor',
+};
 
 /**
  * The armor catalogue itself — search, weight-category grouping and rows, with
@@ -56,7 +63,6 @@ export default function ArmorCatalogList({
   const renderRow = (p: ArmorPreset) => (
     <CatalogRow
       key={p.id}
-      icon="shield"
       name={p.data.name ?? ''}
       subtitle={[`Défense ${p.data.defenseMax}`, p.data.prerequisites]
         .filter((s) => s && String(s).trim() !== '')
@@ -108,7 +114,7 @@ export default function ArmorCatalogList({
             <FoldSection
               key={cat}
               title={cat}
-              icon="shield"
+              icon={CATEGORY_ICON[cat]}
               count={items.length}
               open={isOpen(cat)}
               onToggle={() => toggle(cat)}>

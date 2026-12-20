@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import { Button, IconButton, Text } from 'react-native-paper';
 
 import { useCatalogScroll } from '@/components/catalog-scroll';
-import Icon, { dsIcon, type IconName } from '@/components/ui/icon';
+import Icon, { dsIcon } from '@/components/ui/icon';
 import type { Favorites } from '@/hooks/use-favorites';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 
@@ -25,7 +25,6 @@ import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
  * {@link useCatalogScroll} for why the row cannot do that alone.
  */
 export default function CatalogRow({
-  icon,
   name,
   subtitle,
   addLabel,
@@ -36,7 +35,6 @@ export default function CatalogRow({
   badge,
   children,
 }: {
-  icon: IconName;
   name: string;
   subtitle?: string;
   /** Accessibility label for the add button, e.g. « Ajouter Épée courte ». */
@@ -54,7 +52,7 @@ export default function CatalogRow({
    * catalogue has no character), and the star is then gone rather than inert.
    */
   favorites?: Favorites;
-  /** Flags the tile in the error colour (an unmet prérequis), like the cards do. */
+  /** Flags the name in the error colour (an unmet prérequis), like the cards do. */
   alert?: boolean;
   /**
    * Small pill after the name — « Déjà ajouté ». A pill, not a fourth item in
@@ -78,7 +76,7 @@ export default function CatalogRow({
   };
 
   return (
-    <View ref={rowRef} style={[styles.item, { borderBottomColor: theme.prophecy.borderSoft }]}>
+    <View ref={rowRef} style={[styles.item, { borderTopColor: theme.prophecy.borderSoft }]}>
       {/* The disclosure and the add button are SIBLINGS, not nested. On web a
           Pressable with accessibilityRole="button" renders a real <button>, and so
           does Paper's IconButton — one inside the other is invalid HTML, which
@@ -90,20 +88,11 @@ export default function CatalogRow({
           accessibilityState={{ expanded }}
           accessibilityHint="Affiche le détail de cette entrée"
           onPress={() => setExpanded((e) => !e)}>
-          <View
-            style={[
-              styles.tile,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: alert ? theme.colors.error : theme.prophecy.borderSoft,
-                borderWidth: alert ? 1.5 : 1,
-              },
-            ]}>
-            <Icon name={icon} size={22} color={alert ? theme.colors.error : theme.colors.primary} />
-          </View>
           <View style={styles.main}>
             <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text
+                style={[styles.name, alert ? { color: theme.colors.error } : null]}
+                numberOfLines={1}>
                 {name}
               </Text>
               {badge ? (
@@ -210,19 +199,14 @@ function FavoriteStar({
 }
 
 const styles = StyleSheet.create({
-  item: { borderBottomWidth: 1 },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 6 },
+  // A divider ABOVE each row: inside a section card it separates the header
+  // from the first row and the rows from each other, with no stray rule at the
+  // card's bottom edge.
+  item: { borderTopWidth: 1 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   // Fills the row so tapping anywhere but the + still toggles the detail, which
   // is what the single Pressable used to give for free.
-  disclosure: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  disclosure: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   main: { flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // shrink, not flex: a long name gives way to the badge rather than pushing it

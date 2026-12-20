@@ -58,7 +58,7 @@ export default function CasteCatalogList<K extends string = CasteKey>({
           return (
             <FoldSection
               key={c.key}
-              title={c.label.toUpperCase()}
+              title={c.label}
               icon={icon}
               open={open}
               onToggle={() => toggle(c.key)}>

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  activeFilterChips,
   activeFilterCount,
   buildSpellSections,
   compareSpellEntries,
+  facetCount,
   hasActiveFilters,
+  levelRoman,
   matchesCriteria,
   NO_FILTERS,
   type SpellCatalogEntry,
@@ -159,5 +162,47 @@ describe('buildSpellSections', () => {
     const sections = buildSpellSections(entries, SPHERES, criteria({ sphere: 'sphereEau' }), NONE);
     expect(sections).toHaveLength(1);
     expect(sections[0].key).toBe('sphereEau');
+  });
+});
+
+describe('active filter chips', () => {
+  const c: SpellFilterCriteria = {
+    query: 'feu',
+    sphere: 'sphereFeu',
+    discipline: 'magieInstinctive',
+    level: '2',
+    tags: ['attack', 'protection'],
+  };
+
+  it('labels every facet in panel order, never the query', () => {
+    expect(activeFilterChips(c).map((x) => x.label)).toEqual([
+      'Feu',
+      'Instinctive',
+      'Niveau II',
+      'Attaque',
+      'Protection',
+    ]);
+  });
+
+  it('removes exactly its own facet and keeps the rest', () => {
+    const [, discipline, , attack] = activeFilterChips(c);
+    expect(discipline.without).toEqual({ ...c, discipline: '' });
+    expect(attack.without.tags).toEqual(['protection']);
+    expect(attack.without.query).toBe('feu');
+  });
+
+  it('is empty with no facet, even while searching', () => {
+    expect(activeFilterChips({ ...NO_FILTERS, query: 'feu' })).toEqual([]);
+  });
+
+  it('counts facets without the query', () => {
+    expect(facetCount(c)).toBe(5);
+    expect(activeFilterCount(c)).toBe(6);
+  });
+
+  it('prints a niveau in roman, an unknown one as written', () => {
+    expect(levelRoman('1')).toBe('I');
+    expect(levelRoman('6')).toBe('VI');
+    expect(levelRoman('9')).toBe('9');
   });
 });

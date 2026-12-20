@@ -66,7 +66,7 @@ export default function ManoeuvreCatalogList({ favorites }: { favorites?: Favori
         {groups.map((g) => (
           <FoldSection
             key={g.contexte}
-            title={(CONTEXT_LABEL.get(g.contexte) ?? g.contexte).toUpperCase()}
+            title={CONTEXT_LABEL.get(g.contexte) ?? g.contexte}
             icon="crossedSwords"
             count={g.count}
             open={isOpen(g.contexte)}

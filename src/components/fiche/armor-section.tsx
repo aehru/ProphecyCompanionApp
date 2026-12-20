@@ -17,7 +17,7 @@ import { detachWrite } from '@/repositories/log';
 export default function ArmorSection({ armor, editing }: { armor: Armor; editing: boolean }) {
   const theme = useProphecyTheme();
   return (
-    <SectionCard title="ARMURE" icon="shield">
+    <SectionCard title="ARMURE" icon="armor">
       <View style={styles.healthRow}>
         <Text style={[styles.healthLabel, { color: theme.colors.onSurfaceVariant }]}>
           {armor.name || 'Armure'}

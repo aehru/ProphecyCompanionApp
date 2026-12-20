@@ -6,6 +6,8 @@ import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 /**
  * Rows grouped in one bordered surface, split by inset hairlines — the
  * character list and the campaign list. Rows draw no border of their own.
+ * Inside a <SectionCard> the card already is that surface, so the list drops
+ * its own and keeps only the dividers — a box in a box read as clutter.
  */
 export default function GroupedList({
   children,
@@ -19,13 +21,17 @@ export default function GroupedList({
   return (
     <View
       testID={testID}
-      style={[
-        styles.list,
-        {
-          backgroundColor: theme.prophecy.surfaceContainerLow,
-          borderColor: theme.prophecy.border,
-        },
-      ]}>
+      style={
+        theme.prophecy.inCard
+          ? styles.flat
+          : [
+              styles.list,
+              {
+                backgroundColor: theme.prophecy.surfaceContainerLow,
+                borderColor: theme.prophecy.border,
+              },
+            ]
+      }>
       {rows.map((row, i) => (
         <React.Fragment key={i}>
           {i > 0 ? (
@@ -40,5 +46,7 @@ export default function GroupedList({
 
 const styles = StyleSheet.create({
   list: { borderRadius: 18, borderWidth: 1, overflow: 'hidden' },
+  // Pulled out to the card's edges so the rows' own padding stays the inset.
+  flat: { marginHorizontal: -12 },
   divider: { height: 1, marginHorizontal: 16 },
 });

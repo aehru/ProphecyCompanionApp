@@ -8,7 +8,7 @@ import { prerequisitesUnmet, type CaracValue } from '@/components/gear-detail-ro
 import Icon from '@/components/ui/icon';
 import type { Armor } from '@/db/schema';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
-import { equipArmor } from '@/repositories/armor';
+import { equipArmor, updateArmor } from '@/repositories/armor';
 import { detachWrite } from '@/repositories/log';
 
 /**
@@ -53,31 +53,42 @@ function ArmorSummary({
   const theme = useProphecyTheme();
   const [expanded, setExpanded] = useState(false);
   const prereqUnmet = prerequisitesUnmet(a.prerequisites, caracValue);
-  const tileColor = a.equipped
-    ? theme.colors.primary
-    : prereqUnmet
-      ? theme.colors.error
+  // An unmet prérequis wins over the equipped gold, like the border: « Équipé »
+  // in the subtitle already says it is worn.
+  const tileColor = prereqUnmet
+    ? theme.colors.error
+    : a.equipped
+      ? theme.colors.primary
       : theme.colors.onSurfaceVariant;
 
   return (
     <View style={[styles.item, { borderBottomColor: theme.prophecy.borderSoft }]}>
       <Pressable style={styles.itemRow} onPress={() => setExpanded((e) => !e)}>
-        {/* Tap the shield tile to equip (one armor equipped at a time). */}
+        {/* Tap the tile to equip or take off (one armor equipped at a time). */}
         <Pressable
-          onPress={() => detachWrite('armor', equipArmor(a.characterId, a.id), { armorId: a.id })}
+          onPress={() =>
+            detachWrite(
+              'armor',
+              // Tapping the equipped one takes it off; any other swaps it in.
+              a.equipped ? updateArmor(a.id, { equipped: false }) : equipArmor(a.characterId, a.id),
+              { armorId: a.id },
+            )
+          }
           style={[
             styles.tile,
             {
               backgroundColor: theme.colors.surface,
-              borderColor: a.equipped
-                ? theme.colors.primary
-                : prereqUnmet
-                  ? theme.colors.error
+              // An unmet prérequis stays flagged once equipped: the gold icon
+              // already says it is worn.
+              borderColor: prereqUnmet
+                ? theme.colors.error
+                : a.equipped
+                  ? theme.colors.primary
                   : theme.prophecy.borderSoft,
-              borderWidth: !a.equipped && prereqUnmet ? 1.5 : 1,
+              borderWidth: prereqUnmet ? 1.5 : 1,
             },
           ]}>
-          <Icon name="shield" size={22} color={tileColor} />
+          <Icon name="armor" size={22} color={tileColor} />
         </Pressable>
         <View style={styles.itemMain}>
           <View style={styles.nameRow}>

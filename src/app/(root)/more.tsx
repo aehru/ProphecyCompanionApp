@@ -119,16 +119,15 @@ export default function MoreScreen() {
   );
 }
 
-/** The rows of one section in a single card (company-card's surface + hairline), divided. */
+/**
+ * The rows of one section, divided. Flat: the `<SectionCard>` around it is
+ * already the card, and a second surface inside it read as a card in a card.
+ */
 function NavGroup({ children }: { children: React.ReactNode }) {
   const theme = useProphecyTheme();
   const rows = React.Children.toArray(children);
   return (
-    <View
-      style={[
-        styles.group,
-        { backgroundColor: theme.colors.surface, borderColor: theme.prophecy.borderSoft },
-      ]}>
+    <View style={styles.group}>
       {rows.map((row, i) => (
         <React.Fragment key={i}>
           {i > 0 && <Divider style={{ backgroundColor: theme.prophecy.borderSoft }} />}
@@ -184,7 +183,8 @@ function NavRow({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40, gap: 24 },
-  group: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  content: { padding: 16, paddingBottom: 40, gap: 12 },
+  // Rows reach the card's edges so the dividers span it, like GroupedList's.
+  group: { marginHorizontal: -12 },
   dot: { width: 8, height: 8, borderRadius: 4, alignSelf: 'center', marginHorizontal: 8 },
 });

@@ -3,7 +3,12 @@
 // collapsed sphère still show its count » is a unit test rather than a
 // screenshot.
 
-import { SPELL_TAG_GROUP } from '@/constants/prophecy';
+import {
+  DISCIPLINE_LABEL,
+  SPELL_TAG_GROUP,
+  SPELL_TAGS,
+  SPHERE_LABEL,
+} from '@/constants/prophecy';
 import { foldQuery } from '@/lib/text-fold';
 
 /** The catalogue facets, `''` / `[]` meaning "no filter on this axis". */
@@ -161,4 +166,68 @@ export function buildSpellSections<T extends SpellCatalogEntry>(
     });
   }
   return sections;
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+/**
+ * A spell's niveau the way the rulebook writes it — « 2 » → « II ». Anything
+ * outside the table (or not a number) prints as written rather than vanishing.
+ */
+export function levelRoman(level: string): string {
+  return ROMAN[Number(level) - 1] ?? level;
+}
+
+/**
+ * How many FACETS narrow the list — {@link activeFilterCount} minus the query,
+ * which sits in plain sight in its own search box. What the « Filtres (n) »
+ * buttons count, so the header's and the FAB's never disagree.
+ */
+export function facetCount(c: SpellFilterCriteria): number {
+  return activeFilterCount({ ...c, query: '' });
+}
+
+const TAG_LABEL: Record<string, string> = Object.fromEntries(
+  SPELL_TAGS.map((t) => [t.key, t.label]),
+);
+
+/** One facet in force: what its chip says, and the criteria once it is removed. */
+export interface ActiveFilterChip {
+  key: string;
+  label: string;
+  without: SpellFilterCriteria;
+}
+
+/**
+ * The facets currently narrowing the list, one chip each, in panel order
+ * (sphère, discipline, niveau, then tags in `criteria.tags` order). The query
+ * is not a chip: the search box already shows it.
+ */
+export function activeFilterChips(c: SpellFilterCriteria): ActiveFilterChip[] {
+  const chips: ActiveFilterChip[] = [];
+  if (c.sphere)
+    chips.push({
+      key: 'sphere',
+      label: SPHERE_LABEL[c.sphere] ?? c.sphere,
+      without: { ...c, sphere: '' },
+    });
+  if (c.discipline)
+    chips.push({
+      key: 'discipline',
+      label: DISCIPLINE_LABEL[c.discipline] ?? c.discipline,
+      without: { ...c, discipline: '' },
+    });
+  if (c.level)
+    chips.push({
+      key: 'level',
+      label: `Niveau ${levelRoman(c.level)}`,
+      without: { ...c, level: '' },
+    });
+  for (const t of c.tags)
+    chips.push({
+      key: `tag-${t}`,
+      label: TAG_LABEL[t] ?? t,
+      without: { ...c, tags: c.tags.filter((x) => x !== t) },
+    });
+  return chips;
 }

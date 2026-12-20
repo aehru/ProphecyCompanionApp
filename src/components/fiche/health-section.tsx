@@ -29,7 +29,9 @@ export default function HealthSection({
     <SectionCard title="SANTÉ" icon="heart">
       {WOUND_LEVELS.map((w) => (
         <View key={w.key} style={styles.woundRow}>
-          <Text style={styles.woundLabel}>{w.label}</Text>
+          <Text numberOfLines={1} style={styles.woundLabel}>
+            {w.label}
+          </Text>
           <Text style={[styles.woundRange, { color: theme.colors.onSurfaceVariant }]}>
             {w.damage}
           </Text>
@@ -57,8 +59,11 @@ const styles = StyleSheet.create({
   // paddingVertical 4 + a 20dp bullet = 32dp, exactly the bullet's hitSlop
   // reach (20 + 2×6), so neighbouring rows' tap zones never overlap.
   woundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  woundRange: { width: 48, fontSize: 14 },
-  woundBullets: { flex: 1, alignItems: 'flex-end' },
+  woundRange: { flex: 1, minWidth: 0, fontSize: 14 },
+  // The bullets never shrink: squeezed by a narrow column they wrapped 4 + 1
+  // and broke the right edge every row aligns on. The range takes the free
+  // width instead, so it stays a left-aligned column after the fixed label.
+  woundBullets: { flexShrink: 0, alignItems: 'flex-end' },
   woundLabel: { width: 96, fontSize: 16 },
   woundMalus: { width: 32, textAlign: 'right', fontSize: 16 },
 });

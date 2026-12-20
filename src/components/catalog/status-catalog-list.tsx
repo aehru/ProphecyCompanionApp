@@ -23,7 +23,6 @@ export default function StatusCatalogList() {
         return rungs.map((rung) => (
           <CatalogRow
             key={`${rung.darkOrders ? 'noir-' : ''}${rung.niveau}`}
-            icon="compass"
             name={rungLabel(rung)}
             subtitle={rung.technique?.nom}>
             <StatutDetail rung={rung} />
