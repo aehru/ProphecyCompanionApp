@@ -760,3 +760,13 @@ describe('bundleMode', () => {
     expect(bundleMode('u1', 'copy')).toBe('copy');
   });
 });
+
+describe('a backup made before the Statut existed', () => {
+  it('still imports, leaving the column to its default', () => {
+    const bundle = makeBundle();
+    delete (bundle.character as Record<string, unknown>).statut;
+    const res = parseImport(serializeExport(buildExport([bundle])));
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.data.characters[0].character).not.toHaveProperty('statut');
+  });
+});

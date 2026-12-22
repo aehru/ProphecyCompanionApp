@@ -75,6 +75,10 @@ const characterSchema = z.object({
   chosenBy: str.nullable().transform(dragonFromInput).optional(),
   bond: int.optional(),
   ...shapeFrom(NUMERIC_KEYS, int),
+  // Statut joined NUMERIC_KEYS after exports were already in the wild. OPTIONAL
+  // (not a version bump), and so must be any key added to that list from now on:
+  // the first released files carry every other one.
+  statut: int.optional(),
 });
 
 // --- actual_state (live in-play values) ---
