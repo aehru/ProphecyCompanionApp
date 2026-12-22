@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { diffShares, projectionSignature } from './campaign-live';
+import {
+  diffShares,
+  LIVE_DEBOUNCE_MS,
+  projectionSignature,
+  ShareBroadcaster,
+  type ShareSnapshot,
+} from './campaign-live';
 import type { SharedCharacter } from './character-share';
 
 function projection(over: Partial<SharedCharacter> = {}): SharedCharacter {
@@ -82,5 +88,59 @@ describe('diffShares', () => {
     expect(diffShares([], ['a'])).toEqual({ added: ['a'], removed: [] });
     expect(diffShares(['a', 'b'], [])).toEqual({ added: [], removed: ['a', 'b'] });
     expect(diffShares([], [])).toEqual({ added: [], removed: [] });
+  });
+});
+
+describe('ShareBroadcaster', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  function setup() {
+    const sent: string[] = [];
+    const broadcaster = new ShareBroadcaster((msg) => {
+      const m = msg as { type: string; charId: string; character?: { conditions: string } };
+      sent.push([m.type, m.charId, m.character?.conditions].filter((p) => p != null).join(':'));
+    });
+    return { sent, broadcaster };
+  }
+  const char = (uuid: string, conditions: string): ShareSnapshot => ({
+    uuid,
+    projection: projection({ conditions }),
+  });
+
+  it('sends a new character at once and a change after the debounce', () => {
+    const { sent, broadcaster } = setup();
+    broadcaster.update([char('u1', 'a')]);
+    broadcaster.update([char('u1', 'b')]);
+    expect(sent).toEqual(['share:u1:a']);
+    vi.advanceTimersByTime(LIVE_DEBOUNCE_MS);
+    expect(sent).toEqual(['share:u1:a', 'share:u1:b']);
+  });
+
+  it('never re-shares a character withdrawn while a change was pending', () => {
+    const { sent, broadcaster } = setup();
+    broadcaster.update([char('u1', 'a')]);
+    broadcaster.update([char('u1', 'b')]);
+    broadcaster.update([]);
+    vi.advanceTimersByTime(LIVE_DEBOUNCE_MS * 2);
+    expect(sent).toEqual(['share:u1:a', 'unshare:u1']);
+  });
+
+  it('does not push a change that was undone before the debounce', () => {
+    const { sent, broadcaster } = setup();
+    broadcaster.update([char('u1', 'a')]);
+    broadcaster.update([char('u1', 'b')]);
+    broadcaster.update([char('u1', 'a')]);
+    vi.advanceTimersByTime(LIVE_DEBOUNCE_MS * 2);
+    expect(sent).toEqual(['share:u1:a']);
+  });
+
+  it('still owes the unshare of a character removed while offline', () => {
+    const { sent, broadcaster } = setup();
+    broadcaster.update([char('u1', 'a'), char('u2', 'a')]);
+    sent.length = 0;
+    broadcaster.resync();
+    broadcaster.update([char('u1', 'a')]);
+    expect(sent).toEqual(['unshare:u2', 'share:u1:a']);
   });
 });

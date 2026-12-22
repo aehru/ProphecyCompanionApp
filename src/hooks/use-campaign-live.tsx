@@ -36,8 +36,8 @@ import React, {
 
 import { useCharacterProjections } from '@/hooks/use-character-projections';
 import { CampaignSocket, type SocketStatus } from '@/lib/campaign-client';
-import { diffShares, LIVE_DEBOUNCE_MS, projectionSignature } from '@/lib/campaign-live';
-import { gmHello, playerHello, unshareMsg, shareMsg } from '@/lib/campaign-protocol';
+import { ShareBroadcaster } from '@/lib/campaign-live';
+import { gmHello, playerHello } from '@/lib/campaign-protocol';
 import { campaignQuery, membersQuery, updateCampaignName } from '@/repositories/campaigns';
 import { detachWrite } from '@/repositories/log';
 
@@ -170,13 +170,9 @@ function LiveBroadcaster({
     nameRef.current = campaign?.name;
   });
 
-  const socketRef = useRef<CampaignSocket | null>(null);
+  /** One per socket: what it has already sent, and the push still pending. */
+  const broadcasterRef = useRef<ShareBroadcaster | null>(null);
   const onlineRef = useRef(false);
-  /** Last pushed projection signature per character uuid. */
-  const lastSigsRef = useRef<Map<string, string>>(new Map());
-  /** Uuids pushed by the previous run — diffed to emit live `unshare`s. */
-  const prevUuidsRef = useRef<string[]>([]);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Destructured so the effect closes over the scalars that actually define the
   // connection, not the row object (whose identity changes on every refetch).
@@ -197,15 +193,15 @@ function LiveBroadcaster({
       onStatus('offline');
       return;
     }
-    lastSigsRef.current.clear();
-    prevUuidsRef.current = [];
-    const socket = new CampaignSocket({
+    const broadcaster = new ShareBroadcaster((msg) => socket.send(msg));
+    const socket: CampaignSocket = new CampaignSocket({
       serverUrl,
       hello: role === 'gm' && gmToken ? gmHello(code, gmToken) : playerHello(code),
       onStatus: (s) => {
         onlineRef.current = s === 'online';
-        // Force a full push of every character on (re)connect.
-        if (s === 'online') lastSigsRef.current.clear();
+        // Drops a push the lost connection still owed, and forces a full one of
+        // every character on (re)connect.
+        broadcaster.resync();
         setStatus(s);
         onStatus(s);
       },
@@ -224,13 +220,13 @@ function LiveBroadcaster({
         // the roster UI has its own socket (see ROADMAP: merge them one day).
       },
     });
-    socketRef.current = socket;
+    broadcasterRef.current = broadcaster;
     socket.connect();
     return () => {
       socket.close();
-      socketRef.current = null;
+      broadcaster.cancel();
+      broadcasterRef.current = null;
       onlineRef.current = false;
-      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [campaignRowId, code, serverUrl, role, gmToken, npcsMuted, onStatus, onServerError]);
 
@@ -255,51 +251,10 @@ function LiveBroadcaster({
   }, [sharedCount, onSharedCount]);
 
   // Debounced projection push, one socket for N characters. Gated on `online` so
-  // prevUuidsRef only advances while the unshare diff can actually be sent — a
+  // the shared set only advances while the unshare diff can actually be sent — a
   // character removed while offline still gets its `unshare` on reconnect.
   useEffect(() => {
-    if (!onlineRef.current) return;
-
-    const projections = projected.map((p) => ({
-      uuid: p.uuid,
-      sig: projectionSignature(p.projection),
-      msg: shareMsg(p.uuid, p.projection),
-    }));
-
-    // Live unshare for characters that left the shared set (ghost-roster fix).
-    const uuids = projections.map((p) => p.uuid).sort();
-    const { removed } = diffShares(prevUuidsRef.current, uuids);
-    for (const uuid of removed) {
-      socketRef.current?.send(unshareMsg(uuid));
-      lastSigsRef.current.delete(uuid);
-    }
-    prevUuidsRef.current = uuids;
-
-    // New characters (no signature yet — first frame after connect or a fresh
-    // share) push immediately; changed ones ride the shared debounce.
-    let debounced = false;
-    for (const p of projections) {
-      const last = lastSigsRef.current.get(p.uuid);
-      if (last === undefined) {
-        lastSigsRef.current.set(p.uuid, p.sig);
-        socketRef.current?.send(p.msg);
-      } else if (last !== p.sig) {
-        debounced = true;
-      }
-    }
-    if (debounced) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        // Send whatever still differs, from THIS run's snapshot (the newest —
-        // any later change re-ran the effect and replaced this timer).
-        for (const p of projections) {
-          if (lastSigsRef.current.get(p.uuid) !== p.sig) {
-            lastSigsRef.current.set(p.uuid, p.sig);
-            socketRef.current?.send(p.msg);
-          }
-        }
-      }, LIVE_DEBOUNCE_MS);
-    }
+    if (onlineRef.current) broadcasterRef.current?.update(projected);
   }, [projected, status]);
 
   // Engine only — the UI reads everything through the context.

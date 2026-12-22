@@ -9,6 +9,7 @@
 // GM within one debounce, no "edit finished" event needed. The 5s debounce
 // absorbs typing bursts while the edit FAB is open.
 
+import { shareMsg, unshareMsg } from '@/lib/campaign-protocol';
 import type { SharedCharacter } from '@/lib/character-share';
 
 /** Debounce between the last projection change and the push to the server. */
@@ -39,4 +40,74 @@ export function diffShares(
  */
 export function projectionSignature(shared: SharedCharacter): string {
   return JSON.stringify(shared);
+}
+
+/** One shared character as it stands now. */
+export interface ShareSnapshot {
+  uuid: string;
+  projection: SharedCharacter;
+}
+
+/**
+ * Decides what one live connection sends as the shared set changes: a new
+ * character goes out at once, a removed one is unshared at once, a changed one
+ * waits for the debounce.
+ *
+ * A pending push always belongs to the LATEST snapshot. Every `update` drops the
+ * previous timer first, even when nothing is left to send: a timer that outlived
+ * its snapshot would push a value the player already undid, or re-share a
+ * character they just withdrew.
+ */
+export class ShareBroadcaster {
+  private readonly send: (msg: object) => void;
+  /** Last pushed projection signature per character uuid. */
+  private readonly lastSigs = new Map<string, string>();
+  private prevUuids: string[] = [];
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(send: (msg: object) => void) {
+    this.send = send;
+  }
+
+  /** The connection is fresh: the next `update` pushes every character. */
+  resync(): void {
+    this.cancel();
+    this.lastSigs.clear();
+  }
+
+  /** Drop the pending push, if any. */
+  cancel(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  /** Call only while online, so a removal is never consumed without being sent. */
+  update(shared: readonly ShareSnapshot[]): void {
+    this.cancel();
+
+    const uuids = shared.map((s) => s.uuid);
+    for (const uuid of diffShares(this.prevUuids, uuids).removed) {
+      this.send(unshareMsg(uuid));
+      this.lastSigs.delete(uuid);
+    }
+    this.prevUuids = uuids;
+
+    const changed: ShareSnapshot[] = [];
+    for (const s of shared) {
+      const last = this.lastSigs.get(s.uuid);
+      if (last === undefined) this.push(s);
+      else if (last !== projectionSignature(s.projection)) changed.push(s);
+    }
+    if (changed.length > 0) {
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        changed.forEach((s) => this.push(s));
+      }, LIVE_DEBOUNCE_MS);
+    }
+  }
+
+  private push(s: ShareSnapshot): void {
+    this.lastSigs.set(s.uuid, projectionSignature(s.projection));
+    this.send(shareMsg(s.uuid, s.projection));
+  }
 }
