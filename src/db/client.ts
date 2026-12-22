@@ -153,7 +153,21 @@ export const db = drizzle((sqlText, params, method) => enqueue(() => execute(sql
  * deadlock, and telling them apart from other callers' is not possible inside a
  * single client function.
  */
-const dbDirect = drizzle(execute, { schema });
+const dbDirect = drizzle(
+  async (sqlText, params, method) => {
+    const tx = openTx;
+    if (tx) tx.running++;
+    try {
+      return await execute(sqlText, params, method);
+    } finally {
+      if (tx) {
+        tx.running--;
+        tx.done++;
+      }
+    }
+  },
+  { schema },
+);
 
 /** The transaction handle handed to a `transaction()` body. */
 export type Tx = Parameters<Parameters<typeof dbDirect.transaction>[0]>[0];
@@ -169,8 +183,18 @@ export type Tx = Parameters<Parameters<typeof dbDirect.transaction>[0]>[0];
  */
 export type Executor = typeof db | Tx;
 
-/** Set while a `transaction()` body is running — see the nesting guard below. */
-let inTransaction = false;
+/** The open transaction's statement activity — see the nesting guard below. */
+let openTx: { running: number; done: number } | null = null;
+
+/** How long an open transaction may issue nothing before a caller waiting on it gives up. */
+const NEST_IDLE_TICKS = 5;
+const NEST_TICK_MS = 1000;
+
+const nestError = () =>
+  new Error(
+    'transaction() cannot nest: the outer one holds the queue until it returns, so this ' +
+      'would wait forever. Pass the `tx` down as an Executor instead.',
+  );
 
 /**
  * Run `body` in a transaction that owns the connection for its whole duration:
@@ -187,26 +211,47 @@ let inTransaction = false;
  * writing. A repository function that is BOTH a public entry point and a step
  * inside someone else's transaction therefore takes an optional {@link Executor}
  * and opens a transaction only when it wasn't given one (`setMember`,
- * `updateCharacter`). The guard here turns the mistake into an immediate error
- * naming the fix, rather than a hang nobody can diagnose from a bug report.
+ * `updateCharacter`).
+ *
+ * **Overlapping callers simply queue.** Two taps in a row are not a nested call,
+ * and nothing at call time tells the two apart (Hermes has no async context). What
+ * does is what happens next: an unrelated transaction keeps issuing statements and
+ * finishes, while one awaiting a nested call goes silent for good. So a caller that
+ * arrives mid-transaction waits its turn, and is rejected with the error naming the
+ * fix only once the open one has been idle for {@link NEST_IDLE_TICKS} seconds.
  */
 export function transaction<T>(body: (tx: Tx) => Promise<T>): Promise<T> {
-  if (inTransaction) {
-    return Promise.reject(
-      new Error(
-        'transaction() cannot nest: the outer one holds the queue until it returns, so this ' +
-          'would wait forever. Pass the `tx` down as an Executor instead.',
-      ),
-    );
-  }
-  return enqueue(async () => {
-    inTransaction = true;
+  const blocker = openTx;
+  let started = false;
+  let abandoned = false;
+
+  const run = enqueue(async () => {
+    started = true;
+    if (abandoned) throw nestError();
+    openTx = { running: 0, done: 0 };
     try {
       return await dbDirect.transaction(body);
     } finally {
-      inTransaction = false;
+      openTx = null;
     }
   });
+  if (!blocker) return run;
+
+  const watchdog = new Promise<never>((_, reject) => {
+    let seen = blocker.done;
+    let idle = 0;
+    const tick = () => {
+      if (started || openTx !== blocker) return;
+      idle = blocker.running === 0 && blocker.done === seen ? idle + 1 : 0;
+      seen = blocker.done;
+      if (idle >= NEST_IDLE_TICKS) {
+        abandoned = true;
+        reject(nestError());
+      } else setTimeout(tick, NEST_TICK_MS);
+    };
+    setTimeout(tick, NEST_TICK_MS);
+  });
+  return Promise.race([run, watchdog]);
 }
 
 /**
