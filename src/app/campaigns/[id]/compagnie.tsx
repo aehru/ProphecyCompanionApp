@@ -28,9 +28,9 @@ import {
   nextRound,
   setMember,
   spawnNpc,
-  unshareFromServer,
   upsertGmNote,
 } from '@/repositories/campaigns';
+import { unshareFromServer } from '@/repositories/campaign-purge';
 import { rollInitiativeFor } from '@/repositories/characters';
 import { detachWrite } from '@/repositories/log';
 

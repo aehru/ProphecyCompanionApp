@@ -29,8 +29,8 @@ import {
   membersQuery,
   setMember,
   setShareNpcs,
-  unshareFromServer,
 } from '@/repositories/campaigns';
+import { unshareFromServer } from '@/repositories/campaign-purge';
 import { charactersListQuery } from '@/repositories/characters';
 import { detachWrite } from '@/repositories/log';
 

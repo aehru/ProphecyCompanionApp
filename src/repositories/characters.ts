@@ -14,6 +14,7 @@ import { initiativeDiceCount, rollInitiative } from '@/lib/dice';
 import { deleteCharacterMedia, deleteMedia, type MediaSlot } from '@/lib/media';
 import { newUuid } from '@/lib/uuid';
 import { updateActualState } from '@/repositories/actual-state';
+import { publishedShares, unshareManyFromServer } from '@/repositories/campaign-purge';
 import { logWrite } from '@/repositories/log';
 
 /**
@@ -254,23 +255,27 @@ export async function setCharacterMedia(id: number, slot: MediaSlot, path: strin
   logWrite('characters', 'update', { characterId: id, slot, ok: path != null }, { [column]: path });
 }
 
-export async function deleteCharacter(id: number) {
-  await db.delete(characters).where(eq(characters.id, id));
-  // Cascade the row's media off-DB (FK cascade can't reach the filesystem).
-  deleteCharacterMedia(id);
-  logWrite('characters', 'delete', { characterId: id });
+export function deleteCharacter(id: number) {
+  return deleteCharacters([id]);
 }
 
 /**
- * Delete several characters at once (list selection mode). One statement for the
- * rows — the FK cascade takes the child tables — then the media folders, which
- * SQLite can't reach.
+ * Delete characters: the rows in one statement, whose foreign keys take the child
+ * tables, then what SQLite can't reach, namely the media folders and the
+ * projections a campaign server still holds.
+ *
+ * The purge is best effort and not awaited: the local delete is done, and an
+ * unreachable server must not keep the user waiting. While a campaign is live its
+ * broadcaster sends the same `unshare`; the server ignores the second one.
  */
 export async function deleteCharacters(ids: readonly number[]) {
   if (ids.length === 0) return;
+  const published = await publishedShares(ids);
   await db.delete(characters).where(inArray(characters.id, [...ids]));
   for (const id of ids) deleteCharacterMedia(id);
-  // One line for the batch: the rows go in a single statement, so there is no
-  // per-row `deleteCharacter` log to explain "my characters disappeared".
-  logWrite('characters', 'delete', { ids: [...ids], count: ids.length, reason: 'batch' });
+  for (const { campaign, charUuids } of published) {
+    unshareManyFromServer(campaign, charUuids).catch(() => {});
+  }
+  // One line however many: this is what explains "my characters disappeared".
+  logWrite('characters', 'delete', { ids: [...ids], count: ids.length });
 }

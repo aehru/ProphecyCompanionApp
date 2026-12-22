@@ -30,15 +30,35 @@ vi.mock('@/lib/log', () => ({
   log: { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} },
 }));
 
-const { createLocalTable, createNpc, leaveTable, setMember, spawnNpc, upsertGmNote } = await import(
+const sockets: { serverUrl: string; sent: { type: string; charId?: string }[] }[] = [];
+vi.mock('@/lib/campaign-client', () => ({
+  // Welcomes at once; what it is then sent is the assertion.
+  CampaignSocket: class {
+    private readonly log: (typeof sockets)[number];
+    constructor(private readonly opts: { serverUrl: string; onMessage: (m: unknown) => void }) {
+      this.log = { serverUrl: opts.serverUrl, sent: [] };
+    }
+    connect() {
+      sockets.push(this.log);
+      this.opts.onMessage({ type: 'welcome' });
+    }
+    send(m: { type: string; charId?: string }) {
+      this.log.sent.push(m);
+    }
+    close() {}
+  },
+}));
+
+const { createLocalTable, createNpc, joinCampaign, leaveTable, setMember, spawnNpc, upsertGmNote } = await import(
   '@/repositories/campaigns'
 );
-const { createCharacter } = await import('@/repositories/characters');
+const { createCharacter, deleteCharacters } = await import('@/repositories/characters');
 const { createWeapon } = await import('@/repositories/weapons');
 
 beforeEach(() => {
   harness?.close();
   harness = createTestDb();
+  sockets.length = 0;
 });
 
 const memberIds = (campaignId: number) =>
@@ -193,5 +213,34 @@ describe('upsertGmNote', () => {
     expect(
       harness.raw.prepare('SELECT COUNT(*) AS n FROM gm_notes WHERE campaign_id = ?').get(table.id),
     ).toEqual({ n: 2 });
+  });
+});
+
+describe('deleting a character that was shared', () => {
+  it('takes it back off every server it was published to', async () => {
+    const [a, b] = [await createCharacter({ nom: 'Aldric' }), await createCharacter({ nom: 'Kael' })];
+    const joined = await joinCampaign('ABCD2345', 'play.example.org');
+    await setMember(joined.id, a.id, true);
+    await setMember(joined.id, b.id, true);
+
+    await deleteCharacters([a.id, b.id]);
+
+    expect(memberIds(joined.id)).toEqual([]);
+    expect(sockets).toHaveLength(1); // one connection for the batch
+    expect(sockets[0].sent.map((m) => [m.type, m.charId])).toEqual([
+      ['unshare', a.uuid],
+      ['unshare', b.uuid],
+    ]);
+  });
+
+  it('contacts nobody for a table whose PNJ never left the device', async () => {
+    const table = await createLocalTable('Les Cendres');
+    harness.raw
+      .prepare("update campaigns set server_url = 'play.example.org', code = 'ABCD2345' where id = ?")
+      .run(table.id);
+    const c = await createCharacter({ nom: 'Garde', kind: 'npc' });
+    await setMember(table.id, c.id, true);
+    await deleteCharacters([c.id]);
+    expect(sockets).toEqual([]);
   });
 });
