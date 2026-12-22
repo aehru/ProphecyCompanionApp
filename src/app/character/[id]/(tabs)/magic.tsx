@@ -33,6 +33,7 @@ import { useSpellTotal } from '@/hooks/use-spell-total';
 import { Alert } from '@/lib/alert';
 import { asNumRecord } from '@/lib/character-values';
 import { findTarget, firstTarget, isTargetEquipped } from '@/lib/enchant-targets';
+import { errorMessage } from '@/lib/error-chain';
 import { armorQuery } from '@/repositories/armor';
 import { createEnchant, enchantsQuery } from '@/repositories/enchants';
 import { itemsQuery } from '@/repositories/items';
@@ -152,7 +153,7 @@ export default function CharacterMagicScreen() {
       });
       router.push(`/character/${numId}/enchant/${row.id}`);
     } catch (e) {
-      Alert.alert('Ajout impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Ajout impossible', errorMessage(e));
     }
   };
 

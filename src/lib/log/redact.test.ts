@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -126,6 +127,24 @@ describe('redactError', () => {
     expect(out.name).toBe('Error');
     expect(out.message).toContain('(+10)');
     expect(out.stack).toContain('(+10)');
+  });
+
+  // A failed query carries every value it was writing, in its message, in the
+  // stack that repeats it, and again wherever it is wrapped.
+  it('never keeps the values bound to a failed query', () => {
+    const query = new DrizzleQueryError(
+      'update "campaigns" set "gm_token" = ?, "name" = ?',
+      ['SECRET-TOKEN', 'Ma table\n    at SECRET-NOTE'],
+      new Error('disk full'),
+    );
+    for (const e of [query, new Error('wrapped', { cause: query }), String(query)]) {
+      const out = JSON.stringify(redactError(e));
+      expect(out).not.toContain('SECRET');
+      expect(out).toContain('gm_token'); // the statement itself is still useful
+    }
+    const out = redactError(query);
+    expect(out.causes).toEqual(['Error: disk full']);
+    expect(out.stack).toContain('redact.test'); // the frames survive the cut
   });
 
   it('normalizes a non-Error throw', () => {

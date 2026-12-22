@@ -11,6 +11,7 @@ import { contentWidth } from '@/hooks/use-layout';
 import { useLogTail } from '@/hooks/use-log-tail';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
+import { errorMessage } from '@/lib/error-chain';
 import { newIssueUrl, openExternal } from '@/lib/links';
 import { APP_VERSION, log, setLogLevel, SESSION_ID, type LogEntry, type LogLevel } from '@/lib/log';
 import { copyDiagnostics, shareDiagnostics } from '@/lib/log/share';
@@ -45,7 +46,7 @@ export default function DiagnosticsScreen() {
     try {
       await shareDiagnostics();
     } catch (e) {
-      Alert.alert('Partage impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Partage impossible', errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -57,7 +58,7 @@ export default function DiagnosticsScreen() {
       const n = await copyDiagnostics();
       Alert.alert('Copié', `${n} caractères copiés dans le presse-papiers.`);
     } catch (e) {
-      Alert.alert('Copie impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Copie impossible', errorMessage(e));
     } finally {
       setBusy(false);
     }

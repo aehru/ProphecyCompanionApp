@@ -22,6 +22,7 @@ import { archetypeById, ARCHETYPE_CATALOG } from '@/data/archetype-catalog';
 import { useSplitWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
+import { errorMessage } from '@/lib/error-chain';
 import {
   generateNpcs,
   parseBatch,
@@ -94,7 +95,7 @@ export default function GenerateNpcScreen() {
       // index inside a group.
       router.dismissTo('/' as Href);
     } catch (e) {
-      Alert.alert('Génération impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Génération impossible', errorMessage(e));
       setBusy(false);
     }
   };

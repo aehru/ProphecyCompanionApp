@@ -5,6 +5,7 @@ import { Button, Text } from 'react-native-paper';
 
 import { dsIcon } from '@/components/ui/icon';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
+import { errorMessage } from '@/lib/error-chain';
 import { log } from '@/lib/log';
 
 /**
@@ -64,7 +65,7 @@ function RenderErrorFallback({ error, onReset }: { error: Error; onReset: () => 
         technique a été ajouté au journal de diagnostic.
       </Text>
       <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-        {error.name}: {error.message}
+        {error.name}: {errorMessage(error)}
       </Text>
       <View style={styles.actions}>
         <Button onPress={() => router.push('/diagnostics' as Href)} icon={dsIcon('journal')}>

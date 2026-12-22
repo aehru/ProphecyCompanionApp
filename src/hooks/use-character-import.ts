@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert } from '@/lib/alert';
 import { parseImport } from '@/lib/character-transfer';
 import { pickImportText } from '@/lib/character-transfer-io';
+import { errorMessage } from '@/lib/error-chain';
 import { plural } from '@/lib/plural';
 import { importCharacters } from '@/repositories/transfer';
 
@@ -38,7 +39,7 @@ export function useCharacterImport() {
       Alert.alert('Import réussi', `${parts.join(', ')}.${detail}`);
       return true;
     } catch (e) {
-      Alert.alert('Import impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Import impossible', errorMessage(e));
       return false;
     } finally {
       setBusy(false);

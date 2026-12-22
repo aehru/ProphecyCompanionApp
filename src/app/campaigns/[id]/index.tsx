@@ -22,6 +22,7 @@ import { contentWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
 import type { RosterEntry } from '@/lib/campaign-protocol';
+import { errorMessage } from '@/lib/error-chain';
 import {
   attachServer,
   createNpc,
@@ -91,7 +92,7 @@ function GmSalon({ campaign }: { campaign: Campaign }) {
       setNpcName(null);
       router.push(`/character/${created.id}` as Href);
     } catch (e) {
-      Alert.alert('Création impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Création impossible', errorMessage(e));
     }
   };
 
@@ -101,7 +102,7 @@ function GmSalon({ campaign }: { campaign: Campaign }) {
       await attachServer(campaign.id, (attachUrl ?? '').trim());
       setAttachUrl(null);
     } catch (e) {
-      Alert.alert('Erreur', e instanceof Error ? e.message : 'Connexion au serveur impossible.');
+      Alert.alert('Erreur', e instanceof Error ? errorMessage(e) : 'Connexion au serveur impossible.');
     } finally {
       setBusy(false);
     }
@@ -115,7 +116,7 @@ function GmSalon({ campaign }: { campaign: Campaign }) {
       if (next) start(campaign.id);
       else if (isLiveHere) stop();
     } catch (e) {
-      Alert.alert('Erreur', e instanceof Error ? e.message : String(e));
+      Alert.alert('Erreur', errorMessage(e));
     }
   };
 

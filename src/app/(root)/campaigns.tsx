@@ -13,6 +13,7 @@ import { SectionHeader } from '@/components/ui/section-card';
 import { contentWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
+import { errorMessage } from '@/lib/error-chain';
 import {
   allMembersQuery,
   campaignsListQuery,
@@ -77,7 +78,7 @@ export default function CampaignsScreen() {
       setCode('');
       router.push(`/campaigns/${row.id}` as Href);
     } catch (e) {
-      Alert.alert('Erreur', e instanceof Error ? e.message : String(e));
+      Alert.alert('Erreur', errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -98,7 +99,7 @@ export default function CampaignsScreen() {
           style: 'destructive',
           onPress: () =>
             deleteCampaign(id).catch((e) =>
-              Alert.alert('Suppression impossible', e instanceof Error ? e.message : String(e)),
+              Alert.alert('Suppression impossible', errorMessage(e)),
             ),
         },
       ],

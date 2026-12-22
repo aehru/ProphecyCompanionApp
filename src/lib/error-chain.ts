@@ -12,12 +12,28 @@
 /** Stop after this many links; a cycle or a deep wrap must not hang the caller. */
 const MAX_LINKS = 4;
 
+/**
+ * Drop the bound values Drizzle appends to a failed query's message
+ * (`Failed query: <sql>\nparams: <values>`). They are whatever was being written:
+ * a character's nom, a private note, the gmToken. Everything after the marker
+ * goes, since a value can itself contain newlines.
+ */
+export function stripParams(text: string): string {
+  const at = text.indexOf('\nparams:');
+  return at === -1 ? text : text.slice(0, at);
+}
+
+/** What an error popup shows: the message, without the values being written. */
+export function errorMessage(e: unknown): string {
+  return stripParams(e instanceof Error ? e.message : String(e));
+}
+
 function describe(e: unknown): string {
   if (e instanceof Error) {
     const name = e.name || 'Error';
-    return e.message ? `${name}: ${e.message}` : name;
+    return e.message ? `${name}: ${stripParams(e.message)}` : name;
   }
-  if (typeof e === 'string') return e;
+  if (typeof e === 'string') return stripParams(e);
   try {
     return JSON.stringify(e) ?? String(e);
   } catch {

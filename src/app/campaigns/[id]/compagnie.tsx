@@ -21,6 +21,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
 import type { RosterEntry } from '@/lib/campaign-protocol';
+import { errorMessage } from '@/lib/error-chain';
 import {
   gmNotesQuery,
   leaveTable,
@@ -89,7 +90,7 @@ function Compagnie({ campaign }: { campaign: Campaign }) {
       // The roster is local, so the copy is on screen before this toast is read.
       setToast({ text: `« ${created.nom} » ajouté à la Compagnie.` });
     } catch (e) {
-      Alert.alert('Duplication impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Duplication impossible', errorMessage(e));
     }
   };
 
@@ -111,7 +112,7 @@ function Compagnie({ campaign }: { campaign: Campaign }) {
           }),
       });
     } catch (e) {
-      Alert.alert('Retrait impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Retrait impossible', errorMessage(e));
     }
   };
 
@@ -140,7 +141,7 @@ function Compagnie({ campaign }: { campaign: Campaign }) {
               : `Tour ${round} : aucun PNJ n’a de dés d’initiative.`,
         });
       } catch (e) {
-        Alert.alert('Initiative impossible', e instanceof Error ? e.message : String(e));
+        Alert.alert('Initiative impossible', errorMessage(e));
       }
     };
     const alreadyRolled = npcs.some((e) => {

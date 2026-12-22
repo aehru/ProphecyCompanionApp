@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/error-chain';
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { type Href, useNavigation, useRouter } from "expo-router";
 import React, { useCallback, useLayoutEffect, useMemo, useState } from "react";
@@ -74,7 +75,7 @@ export default function CharactersListScreen() {
       } catch (e) {
         Alert.alert(
           "Export impossible",
-          e instanceof Error ? e.message : String(e),
+          errorMessage(e),
         );
       } finally {
         setBusy(false);
@@ -99,7 +100,7 @@ export default function CharactersListScreen() {
           } catch (e) {
             Alert.alert(
               "Duplication impossible",
-              e instanceof Error ? e.message : String(e),
+              errorMessage(e),
             );
           } finally {
             setBusy(false);
@@ -138,7 +139,7 @@ export default function CharactersListScreen() {
             } catch (e) {
               Alert.alert(
                 "Suppression impossible",
-                e instanceof Error ? e.message : String(e),
+                errorMessage(e),
               );
             } finally {
               setBusy(false);

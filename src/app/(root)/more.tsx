@@ -13,6 +13,7 @@ import { useTips } from '@/hooks/use-tips';
 import { Alert } from '@/lib/alert';
 import { backupAge } from '@/lib/backup-age';
 import { shareExport } from '@/lib/character-transfer-io';
+import { errorMessage } from '@/lib/error-chain';
 import { exportCharacters } from '@/repositories/transfer';
 
 /**
@@ -37,7 +38,7 @@ export default function MoreScreen() {
       await shareExport(await exportCharacters(undefined, 'backup'), 'backup');
       await record();
     } catch (e) {
-      Alert.alert('Sauvegarde impossible', e instanceof Error ? e.message : String(e));
+      Alert.alert('Sauvegarde impossible', errorMessage(e));
     } finally {
       setBackingUp(false);
     }

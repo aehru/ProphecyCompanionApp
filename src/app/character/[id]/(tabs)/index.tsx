@@ -26,6 +26,7 @@ import { useSplitWidth } from '@/hooks/use-layout';
 import { useProphecyTheme } from '@/hooks/use-prophecy-theme';
 import { Alert } from '@/lib/alert';
 import { asNumRecord } from '@/lib/character-values';
+import { errorMessage } from '@/lib/error-chain';
 import { mediaUri, pickCharacterMedia } from '@/lib/media';
 import { actualStateQuery } from '@/repositories/actual-state';
 import { characterQuery, setCharacterMedia } from '@/repositories/characters';
@@ -72,7 +73,7 @@ export default function CharacterDashboardScreen() {
   // The live queries redraw the hero the moment the row changes, so nothing
   // here reloads. A failed copy is the one thing worth a word.
   const mediaFailed = (e: unknown) =>
-    Alert.alert('Illustration impossible', e instanceof Error ? e.message : String(e));
+    Alert.alert('Illustration impossible', errorMessage(e));
 
   const pickAvatar = async () => {
     try {
