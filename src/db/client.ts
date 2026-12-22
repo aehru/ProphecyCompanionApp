@@ -76,6 +76,10 @@ export async function connection(): Promise<SQLiteDatabase> {
   if (!handle) {
     const open = (async () => {
       const conn = await openWithRetry();
+      // Off through the migrations, on right after: see ./foreign-keys. Stated
+      // rather than assumed, since a reload can be handed a connection that is
+      // already open with them on.
+      await conn.execAsync('PRAGMA foreign_keys = OFF');
       await backupDatabase(conn);
       return conn;
     })();

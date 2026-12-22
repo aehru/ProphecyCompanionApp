@@ -12,6 +12,7 @@ vi.mock('expo-sqlite', () => {
   return {
     deleteDatabaseAsync: async () => {},
     openDatabaseAsync: async () => ({
+      execAsync: async (text: string) => void raw.exec(text),
       runAsync: async (text: string, params: unknown[]) => {
         await Promise.resolve();
         raw.prepare(text).run(params);

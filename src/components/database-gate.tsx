@@ -20,6 +20,7 @@ import { Button, Text } from 'react-native-paper';
 
 import { clearBackup, restoreDatabase } from '@/db/backup';
 import { closeConnection, db, resetDatabase } from '@/db/client';
+import { enforceForeignKeys } from '@/db/foreign-keys';
 import { useMigrations } from '@/db/use-migrations';
 import { describeError } from '@/lib/error-chain';
 import { log } from '@/lib/log';
@@ -43,6 +44,7 @@ type Props = {
 export default function DatabaseGate({ fontsLoaded, onRetry, children }: Props) {
   const { success, error } = useMigrations(db, migrations);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!error) return;
@@ -95,11 +97,17 @@ export default function DatabaseGate({ fontsLoaded, onRetry, children }: Props) 
     // Fill portable uuids on characters that predate the column. Best-effort:
     // idempotent (NULL-only) and never blocks the UI.
     backfillCharacterUuids().catch(() => {});
+    // The app waits for this one: a character deleted before it lands would leave
+    // its rows behind. A failure is no reason to lock the user out, though; the
+    // next launch tries again.
+    enforceForeignKeys()
+      .catch((e) => log.error('db.foreign-keys.failed', e))
+      .finally(() => setReady(true));
   }, [success]);
 
   if (failure) return <FailureScreen failure={failure} onRetry={onRetry} />;
 
-  if (!success || !fontsLoaded) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator />

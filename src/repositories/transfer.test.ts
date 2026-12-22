@@ -427,3 +427,22 @@ describe('« Maison » entries', () => {
     expect(houseNames().favors).toEqual([{ id: gift.id, name: 'Don révisé' }]);
   });
 });
+
+describe('restoring over a character with running effects', () => {
+  // Effects reference items, spells and enchants, so the order the old children
+  // are cleared in decides whether SQLite accepts the restore at all.
+  it('replaces them instead of being refused by a foreign key', async () => {
+    const { createItem, updateItem } = await import('@/repositories/items');
+    const { createSpell } = await import('@/repositories/spells');
+    const { createEffect } = await import('@/repositories/effects');
+    const c = await createCharacter({ nom: 'Aldric' });
+    const ring = await createItem(c.id, 'Anneau');
+    await updateItem(ring.id, { equipped: true, bonusTarget: 'all', bonusValue: 2 });
+    const spell = await createSpell(c.id, { name: 'Armure de feu' });
+    await createEffect(c.id, { spellId: spell.id, label: 'Armure de feu', durationRemaining: 2 });
+
+    const file = await exportCharacters([c.id]);
+    await expect(importCharacters(file, 'restore')).resolves.toMatchObject({ restored: 1 });
+    expect(harness.raw.prepare('select count(*) as n from effects').get()).toEqual({ n: 2 });
+  });
+});

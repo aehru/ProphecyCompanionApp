@@ -370,21 +370,23 @@ export async function importCharacters(
           // Overwrite the sheet (keep original createdAt) and rebuild children.
           await tx.update(characters).set({ ...sheet, updatedAt: now }).where(eq(characters.id, characterId));
           for (const t of [
+            // First: it references items, spells and enchants with no delete
+            // action, so any of those would be refused while an effect remains.
+            effects,
             actualState,
             skills,
             armor,
             weapons,
             shields,
             items,
-            // Before `spells`: `sourceSpellId` is the one REAL foreign key here
-            // (`on delete set null`), so dropping the spells first would make
-            // SQLite rewrite every enchant row a statement before deleting it.
+            // Before `spells`: `sourceSpellId` is `on delete set null`, so
+            // dropping the spells first would make SQLite rewrite every enchant
+            // row a statement before deleting it.
             enchants,
             spells,
             magicReserves,
             traits,
             privileges,
-            effects,
             favorites,
             xpAwards,
           ]) {
