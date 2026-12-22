@@ -20,6 +20,13 @@ class FakeWS implements WebSocketLike {
   }
 }
 
+const WELCOME = JSON.stringify({
+  v: 2,
+  type: 'welcome',
+  campaign: { code: 'ABCD2345', name: 'Table' },
+  role: 'player',
+});
+
 // `heartbeatMs: 0` by default so the reconnect/backoff assertions below see only
 // the reconnect timers; the heartbeat has its own test that opts back in.
 function harness(heartbeatMs = 0) {
@@ -78,9 +85,39 @@ describe('CampaignSocket', () => {
     h.sockets[1].onclose?.();
     expect(h.scheduled.map((s) => s.ms)).toEqual([1000, 2000]);
     h.scheduled[1].fn();
-    h.sockets[2].onopen?.(); // healthy — backoff resets
+    h.sockets[2].onopen?.(); // open is not enough: the hello may be refused
     h.sockets[2].onclose?.();
-    expect(h.scheduled.map((s) => s.ms)).toEqual([1000, 2000, 1000]);
+    expect(h.scheduled.map((s) => s.ms)).toEqual([1000, 2000, 4000]);
+    h.scheduled[2].fn();
+    h.sockets[3].onopen?.();
+    h.sockets[3].onmessage?.({ data: WELCOME }); // healthy — backoff resets
+    h.sockets[3].onclose?.();
+    expect(h.scheduled.map((s) => s.ms)).toEqual([1000, 2000, 4000, 1000]);
+  });
+
+  it.each(['no_campaign', 'forbidden', 'unsupported_version', 'bad_hello'])(
+    'stops reconnecting once the server answers %s',
+    (code) => {
+      const h = harness();
+      h.client.connect();
+      h.sockets[0].onopen?.();
+      h.sockets[0].onmessage?.({ data: JSON.stringify({ v: 2, type: 'error', code, message: '' }) });
+      h.sockets[0].onclose?.();
+      expect(h.messages.map((m) => m.type)).toEqual(['error']); // the UI still hears why
+      expect(h.scheduled).toEqual([]);
+      expect(h.statuses.at(-1)).toBe('offline');
+    },
+  );
+
+  it('keeps reconnecting after an error that is not final', () => {
+    const h = harness();
+    h.client.connect();
+    h.sockets[0].onopen?.();
+    h.sockets[0].onmessage?.({
+      data: JSON.stringify({ v: 2, type: 'error', code: 'too_big', message: '' }),
+    });
+    h.sockets[0].onclose?.();
+    expect(h.scheduled).toHaveLength(1);
   });
 
   it('close() stops reconnecting for good', () => {
