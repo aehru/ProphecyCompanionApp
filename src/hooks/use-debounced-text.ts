@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { PendingWrite } from '@/lib/pending-write';
 import { detachWrite } from '@/repositories/log';
 
 /**
@@ -39,15 +40,21 @@ export function useDebouncedText(
     }
   }, [external]);
 
+  const [pending] = useState(() => new PendingWrite());
   useEffect(() => {
-    if (value === external) return;
-    const id = setTimeout(() => {
+    if (value === external) {
+      pending.cancel();
+      return;
+    }
+    pending.schedule(() => {
       lastSent.current = value;
       const write = persistRef.current(value);
       if (write instanceof Promise) detachWrite('field', write);
     }, delay);
-    return () => clearTimeout(id);
-  }, [value, external, delay]);
+  }, [value, external, delay, pending]);
+
+  // Leaving the screen mid-debounce writes at once instead of dropping the edit.
+  useEffect(() => () => pending.flush(), [pending]);
 
   return [value, setValue] as const;
 }
