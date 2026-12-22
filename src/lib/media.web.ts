@@ -88,10 +88,7 @@ async function loadImage(file: File): Promise<HTMLImageElement> {
  * dialog, so a centre crop stands in — for a head or a portrait it is almost
  * always the intended framing.
  */
-export async function pickCharacterMedia(
-  _id: number,
-  slot: MediaSlot,
-): Promise<string | null> {
+export async function pickImage(slot: MediaSlot): Promise<string | null> {
   const file = await pickImageFile();
   if (!file) return null;
 
@@ -122,6 +119,16 @@ export async function pickCharacterMedia(
 
   // JPEG, not PNG: a photo as PNG would be several times larger in the row.
   return canvas.toDataURL('image/jpeg', QUALITY);
+}
+
+/** Same as native's, minus the id: there is no folder to file the image under. */
+export function pickCharacterMedia(_id: number, slot: MediaSlot): Promise<string | null> {
+  return pickImage(slot);
+}
+
+/** The picked value already is what gets stored. */
+export function storeCharacterMedia(_id: number, _slot: MediaSlot, uri: string): string {
+  return uri;
 }
 
 /**

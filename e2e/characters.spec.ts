@@ -75,3 +75,34 @@ test('survives a reload deep on a character tab', async ({ page }) => {
   await page.goto(`/character/${id}/fiche`);
   await expect(page.getByTestId('tab-fiche')).toBeVisible();
 });
+
+test('keeps the portrait picked in the guided creation', async ({ page }) => {
+  // `lib/media.web.ts` stands in for the native picker here; the wizard is its
+  // only caller that picks before a character exists.
+  await page.goto('/');
+  await page.getByTestId('fab-new-character').click();
+  await page.getByTestId('start-guided').click();
+
+  // Every step before Identité can be left as it opens.
+  const nom = page.getByTestId('field-nom');
+  await expect(async () => {
+    if (!(await nom.isVisible())) await page.getByTestId('wizard-next').click();
+    await expect(nom).toBeVisible({ timeout: 200 });
+  }).toPass({ intervals: [100] });
+  await nom.fill('Kaelen');
+
+  const avatar = page.getByTestId('creation-avatar').first();
+  const chooser = page.waitForEvent('filechooser');
+  await avatar.click();
+  await (await chooser).setFiles('public/favicon.png');
+  await expect(avatar.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+
+  await page.getByTestId('wizard-next').click(); // Récapitulatif
+  await page.getByTestId('wizard-next').click(); // Créer
+  await page.waitForURL(/\/character\/\d+/);
+  // Loaded fresh, so the image can only come from the row.
+  await page.goto('/');
+  await expect(
+    page.getByTestId('character-row-1').locator('img[src^="data:image/jpeg"]'),
+  ).toBeVisible();
+});
